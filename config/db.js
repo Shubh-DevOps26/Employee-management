@@ -203,6 +203,103 @@ async function initDatabase() {
     )
   `);
 
+  // Birthday & Anniversary Wishes Tracking Table
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS celebration_wishes (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      employee_id INT NOT NULL,
+      sender_user_id INT NOT NULL,
+      sender_name VARCHAR(100) NOT NULL,
+      celebration_type ENUM('birthday', 'anniversary') NOT NULL,
+      wish_date DATE NOT NULL,
+      message TEXT DEFAULT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uniq_wish_day (employee_id, sender_user_id, celebration_type, wish_date),
+      FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE,
+      FOREIGN KEY (sender_user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+
+  // Employee Recognition & Kudos Tables
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS recognitions (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      recipient_id INT NOT NULL,
+      sender_user_id INT DEFAULT NULL,
+      sender_name VARCHAR(100) NOT NULL,
+      sender_role VARCHAR(30) DEFAULT 'employee',
+      badge_type VARCHAR(50) NOT NULL,
+      badge_emoji VARCHAR(20) NOT NULL DEFAULT '🏆',
+      points INT NOT NULL DEFAULT 25,
+      message TEXT NOT NULL,
+      likes_count INT NOT NULL DEFAULT 0,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (recipient_id) REFERENCES employees(id) ON DELETE CASCADE,
+      FOREIGN KEY (sender_user_id) REFERENCES users(id) ON DELETE SET NULL
+    )
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS recognition_likes (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      recognition_id INT NOT NULL,
+      user_id INT NOT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uniq_rec_like (recognition_id, user_id),
+      FOREIGN KEY (recognition_id) REFERENCES recognitions(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+
+  // Internal Chat Messages Table (Channels + Direct Messages)
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS chat_messages (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      sender_user_id INT NOT NULL,
+      sender_name VARCHAR(100) NOT NULL,
+      sender_role VARCHAR(30) NOT NULL DEFAULT 'employee',
+      sender_avatar VARCHAR(255) DEFAULT NULL,
+      recipient_user_id INT DEFAULT NULL,
+      channel VARCHAR(60) NOT NULL DEFAULT 'general',
+      message TEXT NOT NULL,
+      is_read BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (sender_user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (recipient_user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+
+  // Meeting Scheduler & Participants Tables
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS meetings (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      title VARCHAR(150) NOT NULL,
+      description TEXT DEFAULT NULL,
+      meeting_date DATE NOT NULL,
+      start_time VARCHAR(10) NOT NULL,
+      end_time VARCHAR(10) NOT NULL,
+      meeting_type VARCHAR(40) NOT NULL DEFAULT 'Team Sync',
+      location_or_link VARCHAR(255) DEFAULT NULL,
+      organizer_user_id INT NOT NULL,
+      organizer_name VARCHAR(100) NOT NULL,
+      status ENUM('Scheduled', 'Completed', 'Cancelled') NOT NULL DEFAULT 'Scheduled',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (organizer_user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS meeting_participants (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      meeting_id INT NOT NULL,
+      employee_id INT NOT NULL,
+      rsvp_status ENUM('Pending', 'Accepted', 'Declined') NOT NULL DEFAULT 'Pending',
+      UNIQUE KEY uniq_meet_emp (meeting_id, employee_id),
+      FOREIGN KEY (meeting_id) REFERENCES meetings(id) ON DELETE CASCADE,
+      FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+    )
+  `);
+
   // Seed default admin and hr accounts if not present
   try {
     const { hashPassword } = require('../utils/auth');

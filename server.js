@@ -10,6 +10,7 @@ const employeeRoutes = require('./routes/employees');
 const attendanceRoutes = require('./routes/attendance');
 const leaveRoutes = require('./routes/leaves');
 const payrollRoutes = require('./routes/payroll');
+const engageRoutes = require('./routes/engage');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -31,6 +32,7 @@ app.use('/api/employees', employeeRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/leaves', leaveRoutes);
 app.use('/api/payroll', payrollRoutes);
+app.use('/api/engage', engageRoutes);
 
 // Auth Pages
 app.get('/login', (req, res) => {
@@ -48,6 +50,11 @@ app.get('/logout', (req, res) => {
 // Employee Self-Service (ESS) Portal
 app.get('/portal', requirePageAuth(['employee', 'admin', 'hr']), (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'portal.html'));
+});
+
+// Unified Team Hub (Celebrations, Employee Recognition, Internal Chat, Meeting Scheduler)
+app.get('/engage', requirePageAuth(['employee', 'admin', 'hr']), (req, res) => {
+  res.sendFile(path.join(__dirname, 'views', 'engage.html'));
 });
 
 // Admin / HR Management Pages

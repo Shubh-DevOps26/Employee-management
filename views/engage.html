@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Team Hub · Alerts, Recognition, Chat &amp; Meetings</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f8fafc; --panel:#ffffff; --panel-rgb:255,255,255; --soft:#f1f5f9; --text:#0f172a; --muted:#64748b; --line:#e2e8f0;
+  --primary:#4f46e5; --primary-soft:#eef2ff; --accent:#f58a5b; --accent-soft:#fff1ea;
+  --green:#10b981; --green-soft:#ecfdf5; --red:#ef4444; --red-soft:#fef2f2;
+  --amber:#f59e0b; --amber-soft:#fffbeb; --purple:#8b5cf6; --purple-soft:#f5f3ff;
+  --cyan:#06b6d4; --cyan-soft:#ecfeff; --pink:#ec4899; --pink-soft:#fdf2f8;
+  --shadow:0 1px 3px rgba(15,23,42,.04), 0 10px 25px -5px rgba(15,23,42,.05);
+  --shadow-hover:0 16px 32px -6px rgba(79,70,229,.14), 0 4px 12px -2px rgba(15,23,42,.04);
+}
+[data-theme="dark"]{
+  --bg:#090d16; --panel:#111827; --panel-rgb:17,24,39; --soft:#1a2234; --text:#f8fafc; --muted:#94a3b8; --line:#1e293b;
+  --primary:#6366f1; --primary-soft:#1e1b4b; --accent:#ff9d73; --accent-soft:#3a2418;
+  --green:#10b981; --green-soft:#064e3b; --red:#f43f5e; --red-soft:#4c0519;
+  --amber:#f59e0b; --amber-soft:#451a03; --purple:#a78bfa; --purple-soft:#2e1f4d;
+  --cyan:#38bdf8; --cyan-soft:#082f49; --pink:#f472b6; --pink-soft:#500724;
+  --shadow:0 4px 20px rgba(0,0,0,.45);
+  --shadow-hover:0 16px 36px rgba(99,102,241,.22);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{
+  font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  background:var(--bg);color:var(--text);font-size:14px;overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
+button{font-family:inherit;cursor:pointer}
+a{text-decoration:none;color:inherit}
+
+.app{display:grid;grid-template-columns:72px 1fr;min-height:100vh}
+.app.emp-mode{grid-template-columns:1fr}
+.app.emp-mode .side{display:none}
+
+/* Sidebar (Admin/HR) */
+.side{
+  background:var(--panel);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;padding:20px 0;gap:10px;
+  position:sticky;top:0;height:100vh;z-index:40;
+}
+.logo{
+  width:42px;height:42px;border-radius:13px;
+  background:linear-gradient(135deg,#6366f1 0%,#3b82f6 50%,#06b6d4 100%);
+  color:#fff;display:grid;place-items:center;font-weight:800;font-size:19px;
+  box-shadow:0 4px 14px rgba(99,102,241,.35);margin-bottom:14px;flex-shrink:0;
+}
+.nav{
+  width:44px;height:44px;border-radius:12px;display:grid;place-items:center;
+  color:var(--muted);border:none;background:none;position:relative;transition:all .18s cubic-bezier(0.16,1,0.3,1);flex-shrink:0;
+}
+.nav:hover{background:var(--soft);color:var(--text)}
+.nav.active{
+  background:linear-gradient(135deg,var(--primary) 0%,#3b82f6 100%);
+  color:#fff;box-shadow:0 4px 14px rgba(79,70,229,.35);
+}
+.nav svg{width:22px;height:22px}
+.nav[data-tip]:hover::after{
+  content:attr(data-tip);position:absolute;left:56px;
+  background:rgba(15,23,42,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;white-space:nowrap;z-index:90;pointer-events:none;
+}
+.spacer{flex:1}
+
+/* Employee Top Bar */
+.emp-topbar{
+  display:none;background:rgba(var(--panel-rgb),.88);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--line);padding:0 24px;height:64px;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:55;
+}
+.app.emp-mode .emp-topbar{display:flex}
+
+/* Main Layout */
+.main{padding:24px 30px 44px;max-width:1420px;margin:0 auto;width:100%;min-width:0}
+
+.hub-header{
+  background:rgba(var(--panel-rgb),.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid var(--line);border-radius:20px;padding:18px 24px;box-shadow:var(--shadow);
+  display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px;
+}
+.exec-badge{
+  display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;
+  letter-spacing:.05em;text-transform:uppercase;color:var(--primary);background:var(--primary-soft);
+  padding:3px 10px;border-radius:999px;margin-bottom:6px;
+}
+.live-beacon{
+  width:7px;height:7px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 0 0 rgba(16,185,129,.7);animation:pulse-beacon 2s infinite;
+}
+@keyframes pulse-beacon{
+  0%{box-shadow:0 0 0 0 rgba(16,185,129,.7)}
+  70%{box-shadow:0 0 0 6px rgba(16,185,129,0)}
+  100%{box-shadow:0 0 0 0 rgba(16,185,129,0)}
+}
+.hub-header h1{font-size:clamp(20px,2.5vw,26px);font-weight:800;letter-spacing:-.025em}
+.hub-header p{color:var(--muted);font-size:13px;margin-top:3px}
+
+/* Buttons & Inputs */
+.btn{
+  border:1px solid var(--line);background:var(--panel);color:var(--text);
+  padding:9px 15px;border-radius:11px;font-size:13px;font-weight:600;
+  transition:all .18s cubic-bezier(0.16,1,0.3,1);display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;
+}
+.btn:hover{background:var(--soft);border-color:var(--primary);transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,var(--primary) 0%,#3b82f6 100%);border-color:transparent;color:#fff;box-shadow:0 4px 14px rgba(79,70,229,.28)}
+.btn.primary:hover{filter:brightness(1.08);box-shadow:0 6px 20px rgba(79,70,229,.38)}
+.btn.success{background:linear-gradient(135deg,#10b981,#059669);border-color:transparent;color:#fff}
+.btn.danger{color:var(--red);border-color:rgba(239,68,68,.3);background:var(--red-soft)}
+.btn.solid-red{background:linear-gradient(135deg,#ef4444,#dc2626);border-color:transparent;color:#fff}
+.btn.sm{padding:6px 12px;font-size:12px;border-radius:9px}
+.btn.xs{padding:4px 9px;font-size:11.5px;border-radius:8px}
+.btn:disabled{opacity:.6;cursor:not-allowed;transform:none}
+
+input,select,textarea{
+  padding:10px 13px;border:1px solid var(--line);background:var(--panel);
+  color:var(--text);border-radius:11px;font-size:13.5px;font-family:inherit;width:100%;transition:.15s;
+}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+
+/* Hub Tabs */
+.hub-tabs{
+  display:flex;gap:8px;background:var(--panel);border:1px solid var(--line);
+  padding:6px;border-radius:16px;box-shadow:var(--shadow);margin-bottom:22px;
+  overflow-x:auto;scrollbar-width:none;
+}
+.hub-tabs::-webkit-scrollbar{display:none}
+.hub-tab{
+  border:none;background:transparent;color:var(--muted);
+  padding:10px 18px;border-radius:11px;font-size:13.5px;font-weight:700;
+  display:inline-flex;align-items:center;gap:8px;white-space:nowrap;
+  transition:all .18s cubic-bezier(0.16,1,0.3,1);flex-shrink:0;
+}
+.hub-tab:hover{color:var(--text);background:var(--soft)}
+.hub-tab.active{
+  background:linear-gradient(135deg,var(--primary) 0%,#3b82f6 100%);
+  color:#fff;box-shadow:0 4px 12px rgba(79,70,229,.28);
+}
+.tab-badge{
+  font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;
+  background:var(--amber-soft);color:var(--amber);
+}
+.hub-tab.active .tab-badge{background:rgba(255,255,255,.22);color:#fff}
+
+.hub-pane{display:none}
+.hub-pane.active{display:block;animation:fade .22s cubic-bezier(0.16,1,0.3,1)}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Cards & Grids */
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:20px;
+  box-shadow:var(--shadow);padding:22px;margin-bottom:20px;
+}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid-split{display:grid;grid-template-columns:1.55fr 1fr;gap:20px;align-items:start}
+
+/* Avatar */
+.avatar{
+  width:42px;height:42px;border-radius:50%;display:grid;place-items:center;
+  font-weight:800;color:#fff;font-size:15px;flex-shrink:0;overflow:hidden;
+  box-shadow:0 2px 8px rgba(0,0,0,.15);border:2px solid var(--panel);
+}
+.avatar.sm{width:32px;height:32px;font-size:12px}
+.avatar.lg{width:54px;height:54px;font-size:20px}
+
+.badge{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 10px;
+  border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;
+}
+.badge.indigo{background:var(--primary-soft);color:var(--primary)}
+.badge.green{background:var(--green-soft);color:var(--green)}
+.badge.amber{background:var(--amber-soft);color:var(--amber)}
+.badge.red{background:var(--red-soft);color:var(--red)}
+.badge.pink{background:var(--pink-soft);color:var(--pink)}
+.badge.purple{background:var(--purple-soft);color:var(--purple)}
+
+/* 1. Celebrations */
+.celeb-spotlight{
+  background:linear-gradient(135deg,#312e81 0%,#4f46e5 50%,#ec4899 100%);
+  color:#fff;border-radius:20px;padding:24px;margin-bottom:20px;position:relative;overflow:hidden;
+  box-shadow:0 12px 28px -4px rgba(79,70,229,.35);
+}
+.celeb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.celeb-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;
+  display:flex;align-items:center;gap:14px;box-shadow:var(--shadow);transition:all .18s;
+}
+.celeb-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-hover);border-color:rgba(79,70,229,.3)}
+.celeb-card.is-today{border-color:rgba(236,72,153,.4);background:linear-gradient(135deg,var(--panel),var(--pink-soft))}
+
+/* 2. Recognition */
+.kudos-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px;
+  box-shadow:var(--shadow);margin-bottom:14px;transition:all .18s;
+}
+.kudos-card:hover{box-shadow:var(--shadow-hover);border-color:rgba(79,70,229,.3)}
+.kudos-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.kudos-msg{
+  background:var(--soft);border-radius:14px;padding:13px 16px;font-size:13.5px;line-height:1.55;margin-bottom:12px;
+}
+.like-btn{
+  border:1px solid var(--line);background:var(--soft);color:var(--text);
+  padding:6px 12px;border-radius:999px;font-size:12px;font-weight:700;
+  display:inline-flex;align-items:center;gap:6px;transition:.15s;
+}
+.like-btn.liked{background:var(--pink-soft);color:var(--pink);border-color:rgba(236,72,153,.35)}
+.leader-row{
+  display:flex;align-items:center;gap:12px;padding:11px 12px;border:1px solid var(--line);
+  border-radius:14px;margin-bottom:10px;background:var(--soft);
+}
+.rank-badge{
+  width:28px;height:28px;border-radius:50%;display:grid;place-items:center;
+  font-weight:800;font-size:12px;background:var(--panel);border:1px solid var(--line);flex-shrink:0;
+}
+.rank-badge.r1{background:#fef08a;color:#854d0e;border-color:#eab308}
+.rank-badge.r2{background:#e2e8f0;color:#334155;border-color:#94a3b8}
+.rank-badge.r3{background:#fed7aa;color:#9a3412;border-color:#f97316}
+.badge-picker{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.badge-opt{
+  border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:10px 8px;
+  text-align:center;cursor:pointer;transition:.15s;
+}
+.badge-opt:hover{border-color:var(--primary)}
+.badge-opt.active{background:var(--primary-soft);border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-soft)}
+
+/* 3. Internal Chat Workspace */
+.chat-shell{
+  display:grid;grid-template-columns:300px 1fr;height:calc(100vh - 240px);min-height:500px;
+  background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden;
+}
+.chat-sidebar{
+  border-right:1px solid var(--line);display:flex;flex-direction:column;background:var(--soft);min-height:0;
+}
+.chat-side-head{padding:14px;border-bottom:1px solid var(--line);background:var(--panel)}
+.chat-list{flex:1;overflow-y:auto;padding:10px}
+.chat-group-lbl{
+  font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;
+  color:var(--muted);padding:8px 10px 4px;
+}
+.chat-room{
+  display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:12px;
+  cursor:pointer;transition:.15s;margin-bottom:3px;font-weight:600;font-size:13px;
+}
+.chat-room:hover{background:var(--panel)}
+.chat-room.active{background:var(--primary-soft);color:var(--primary)}
+.chat-main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--panel)}
+.chat-main-head{
+  padding:14px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.chat-back-btn{display:none}
+.chat-messages{
+  flex:1;overflow-y:auto;padding:18px 20px;display:flex;flex-direction:column;gap:12px;background:var(--bg);
+}
+.msg-row{display:flex;gap:10px;align-items:flex-end;max-width:78%}
+.msg-row.mine{align-self:flex-end;flex-direction:row-reverse}
+.msg-bubble{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px 16px 16px 4px;
+  padding:10px 14px;box-shadow:0 1px 2px rgba(0,0,0,.04);word-break:break-word;line-height:1.45;
+}
+.msg-row.mine .msg-bubble{
+  background:linear-gradient(135deg,var(--primary) 0%,#3b82f6 100%);
+  color:#fff;border-color:transparent;border-radius:16px 16px 4px 16px;
+}
+.msg-meta{font-size:11px;color:var(--muted);margin-bottom:3px;display:flex;align-items:center;gap:6px}
+.msg-row.mine .msg-meta{justify-content:flex-end}
+.chat-composer{
+  padding:12px 16px;border-top:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;gap:8px;
+}
+.chat-input-row{display:flex;gap:8px;align-items:center}
+.emoji-bar{display:flex;gap:6px;flex-wrap:wrap}
+.emoji-chip{
+  border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:2px 9px;font-size:12px;cursor:pointer;
+}
+.emoji-chip:hover{border-color:var(--primary)}
+
+/* 4. Meeting Scheduler */
+.meet-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px;
+  box-shadow:var(--shadow);display:flex;gap:18px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;
+  margin-bottom:14px;transition:all .18s;
+}
+.meet-card:hover{box-shadow:var(--shadow-hover);border-color:rgba(79,70,229,.3)}
+.date-box{
+  width:58px;height:62px;border-radius:14px;background:var(--primary-soft);color:var(--primary);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;
+  border:1px solid rgba(79,70,229,.2);
+}
+.date-box .mo{font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.date-box .dy{font-family:'JetBrains Mono',monospace;font-size:21px;font-weight:800;line-height:1.1}
+.part-picker{
+  max-height:170px;overflow-y:auto;border:1px solid var(--line);border-radius:12px;padding:8px;background:var(--soft);
+}
+.part-item{
+  display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:9px;cursor:pointer;
+}
+.part-item:hover{background:var(--panel)}
+.part-item input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary);flex-shrink:0}
+
+/* Modals */
+.overlay{
+  position:fixed;inset:0;background:rgba(10,15,25,.65);display:none;align-items:center;justify-content:center;
+  padding:16px;z-index:120;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
+.overlay.open{display:flex}
+.modal{
+  background:var(--panel);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;
+  border-radius:20px;border:1px solid var(--line);box-shadow:0 25px 60px rgba(0,0,0,.38);
+  animation:pop .2s cubic-bezier(0.16,1,0.3,1);
+}
+@keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.m-head{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--line)}
+.m-head h3{font-size:18px;font-weight:800}
+.x{border:none;background:var(--soft);width:34px;height:34px;border-radius:50%;font-size:18px;color:var(--text);display:grid;place-items:center}
+.m-body{padding:20px 24px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:11.5px;font-weight:700;margin-bottom:5px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.m-foot{display:flex;justify-content:flex-end;gap:10px;padding:14px 24px;border-top:1px solid var(--line);background:var(--soft)}
+
+#toast{
+  position:fixed;right:22px;bottom:22px;padding:12px 20px;border-radius:12px;color:#fff;
+  font-size:13.5px;font-weight:600;opacity:0;transform:translateY(10px);transition:.25s;z-index:220;pointer-events:none;
+}
+#toast.show{opacity:1;transform:none}
+#toast.ok{background:linear-gradient(135deg,#10b981,#059669)}
+#toast.bad{background:linear-gradient(135deg,#ef4444,#dc2626)}
+
+@media(max-width:1024px){
+  .grid-split,.grid-2{grid-template-columns:1fr}
+}
+
+@media(max-width:860px){
+  .app{display:block;min-height:100vh}
+  .side{
+    flex-direction:row;height:58px;width:100%;padding:0 12px;justify-content:flex-start;align-items:center;
+    position:sticky;top:0;z-index:50;border-right:none;border-bottom:1px solid var(--line);
+    background:rgba(var(--panel-rgb),.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    gap:8px;overflow-x:auto;scrollbar-width:none;white-space:nowrap;
+  }
+  .side::-webkit-scrollbar{display:none}
+  .side .logo,.side .nav,.side button{flex-shrink:0}
+  .side .spacer{display:none}
+  .logo{margin:0 6px 0 0;width:36px;height:36px;font-size:17px;border-radius:10px}
+  .nav{width:40px;height:40px;border-radius:10px}
+  .nav[data-tip]:hover::after{display:none}
+
+  .main{padding:16px 14px 44px}
+  .hub-header{padding:16px 18px}
+  .chat-shell{grid-template-columns:1fr;height:calc(100vh - 200px);min-height:460px;position:relative}
+  .chat-main{display:none}
+  .chat-shell.mobile-thread .chat-sidebar{display:none}
+  .chat-shell.mobile-thread .chat-main{display:flex;height:100%}
+  .chat-back-btn{display:inline-flex}
+  .msg-row{max-width:90%}
+}
+
+@media(max-width:520px){
+  .badge-picker{grid-template-columns:repeat(2,1fr)}
+  .meet-card{padding:15px}
+  .emp-topbar{padding:0 14px}
+  .m-foot{flex-direction:column-reverse}
+  .m-foot .btn{width:100%}
+  #toast{left:14px;right:14px;bottom:16px;text-align:center}
+}
+</style>
+</head>
+<body>
+<div class="app" id="appShell">
+  <!-- Admin / HR Sidebar -->
+  <aside class="side">
+    <div class="logo">E</div>
+    <a class="nav" data-tip="Dashboard" href="/dashboard" aria-label="Dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+    </a>
+    <a class="nav" data-tip="Attendance" href="/attendance" aria-label="Attendance">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><path d="M9 16l2 2 4-4"/></svg>
+    </a>
+    <a class="nav" data-tip="Leaves" href="/leaves" aria-label="Leaves">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><circle cx="12" cy="16" r="2"/></svg>
+    </a>
+    <a class="nav" data-tip="Payroll" href="/payroll" aria-label="Payroll">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+    </a>
+    <a class="nav" data-tip="Org Chart" href="/org-chart" aria-label="Org Chart">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v5M5 17v-2a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v2"/></svg>
+    </a>
+    <a class="nav" data-tip="Employee Report" href="/report" aria-label="Report">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
+    </a>
+    <a class="nav active" data-tip="Team Hub" href="/engage" aria-label="Team Hub">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </a>
+    <a class="nav" data-tip="Employee Portal" href="/portal" aria-label="Portal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    </a>
+    <div class="spacer"></div>
+    <button class="nav" id="themeBtn" data-tip="Dark / Light mode" title="Toggle theme" aria-label="Theme">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+    </button>
+    <a class="nav" data-tip="Sign Out" href="/logout" aria-label="Logout" style="color:var(--red)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+    </a>
+  </aside>
+
+  <div>
+    <!-- Employee Portal Topbar -->
+    <header class="emp-topbar">
+      <div style="display:flex;align-items:center;gap:12px">
+        <a href="/portal" class="btn sm">‹ Back to My Portal</a>
+        <div style="font-weight:800;font-size:16px">Team Hub &amp; Collaboration</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="btn sm" id="empThemeBtn">🌓 Theme</button>
+        <a href="/logout" class="btn sm danger">Sign Out</a>
+      </div>
+    </header>
+
+    <main class="main">
+      <!-- Header -->
+      <div class="hub-header">
+        <div>
+          <div class="exec-badge"><span class="live-beacon"></span><span>Live Team Collaboration Hub</span></div>
+          <h1>Culture, Chat &amp; Meetings</h1>
+          <p>Celebrate milestones, recognize star performers, chat with colleagues, and schedule team meetings.</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" onclick="openKudosModal()">🏆 Give Kudos</button>
+          <button class="btn primary" onclick="openMeetingModal()">+ Schedule Meeting</button>
+        </div>
+      </div>
+
+      <!-- 4 Feature Tabs -->
+      <div class="hub-tabs" role="tablist">
+        <button class="hub-tab active" data-tab="celebrations" onclick="switchHubTab('celebrations')">
+          <span>🎂</span><span>Birthday &amp; Anniversary Alerts</span>
+          <span class="tab-badge" id="badgeCeleb" style="display:none">0</span>
+        </button>
+        <button class="hub-tab" data-tab="recognition" onclick="switchHubTab('recognition')">
+          <span>🏆</span><span>Employee Recognition</span>
+        </button>
+        <button class="hub-tab" data-tab="chat" onclick="switchHubTab('chat')">
+          <span>💬</span><span>Internal Chat</span>
+          <span class="tab-badge" id="badgeChat" style="display:none">0</span>
+        </button>
+        <button class="hub-tab" data-tab="meetings" onclick="switchHubTab('meetings')">
+          <span>📅</span><span>Meeting Scheduler</span>
+          <span class="tab-badge" id="badgeMeet" style="display:none">0</span>
+        </button>
+      </div>
+
+      <!-- ==================== TAB 1: BIRTHDAY & ANNIVERSARY ALERTS ==================== -->
+      <section class="hub-pane active" id="pane_celebrations">
+        <div class="celeb-spotlight" id="celebSpotlight">
+          <h2 style="font-size:20px;font-weight:800;margin-bottom:4px">🎉 Today's Celebration Alerts</h2>
+          <p style="font-size:13px;opacity:.92" id="celebSpotlightSub">Checking today's birthdays and work anniversaries...</p>
+        </div>
+
+        <div class="card">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px">
+            <div>
+              <h3 style="font-size:17px;font-weight:800">Upcoming Milestones (Next 30 Days)</h3>
+              <p style="font-size:12.5px;color:var(--muted)">Send an instant birthday or work anniversary alert to brighten a teammate's day.</p>
+            </div>
+            <div style="display:flex;gap:6px">
+              <button class="btn sm primary" id="cfAll" onclick="filterCelebrations('all', this)">All</button>
+              <button class="btn sm" id="cfBday" onclick="filterCelebrations('birthday', this)">🎂 Birthdays</button>
+              <button class="btn sm" id="cfAnniv" onclick="filterCelebrations('anniversary', this)">🎉 Anniversaries</button>
+            </div>
+          </div>
+          <div class="celeb-grid" id="celebGrid">Loading celebrations...</div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: EMPLOYEE RECOGNITION ==================== -->
+      <section class="hub-pane" id="pane_recognition">
+        <div class="grid-split">
+          <div>
+            <div class="card" style="padding:18px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+              <div>
+                <h3 style="font-size:17px;font-weight:800">🌟 Wall of Fame</h3>
+                <p style="font-size:12.5px;color:var(--muted)">Celebrate teammates who went above and beyond</p>
+              </div>
+              <button class="btn primary sm" onclick="openKudosModal()">+ Recognize Someone</button>
+            </div>
+            <div id="kudosFeed">Loading recognitions...</div>
+          </div>
+
+          <div class="card">
+            <h3 style="font-size:17px;font-weight:800;margin-bottom:4px">🏆 Recognition Leaderboard</h3>
+            <p style="font-size:12.5px;color:var(--muted);margin-bottom:16px">Top recognized employees by total points earned</p>
+            <div id="leaderboardList">Loading leaderboard...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: INTERNAL CHAT ==================== -->
+      <section class="hub-pane" id="pane_chat">
+        <div class="chat-shell" id="chatShell">
+          <!-- Left: Channels & DMs -->
+          <div class="chat-sidebar">
+            <div class="chat-side-head">
+              <input id="chatDirSearch" placeholder="Search teammates..." style="padding:8px 12px;font-size:12.5px" />
+            </div>
+            <div class="chat-list">
+              <div class="chat-group-lbl">Channels</div>
+              <div class="chat-room active" id="room_ch_general" onclick="openChatRoom('channel','general','# general')">
+                <span>#</span><span style="flex:1">general</span>
+              </div>
+              <div class="chat-room" id="room_ch_announcements" onclick="openChatRoom('channel','announcements','# announcements')">
+                <span>📢</span><span style="flex:1">announcements</span>
+              </div>
+              <div class="chat-room" id="room_ch_celebrations" onclick="openChatRoom('channel','celebrations','# celebrations')">
+                <span>🎉</span><span style="flex:1">celebrations</span>
+              </div>
+
+              <div class="chat-group-lbl" style="margin-top:10px">Direct Messages</div>
+              <div id="chatDmList">Loading team...</div>
+            </div>
+          </div>
+
+          <!-- Right: Message Thread -->
+          <div class="chat-main">
+            <div class="chat-main-head">
+              <div style="display:flex;align-items:center;gap:10px">
+                <button class="btn sm chat-back-btn" onclick="document.getElementById('chatShell').classList.remove('mobile-thread')">‹ Back</button>
+                <div>
+                  <div style="font-weight:800;font-size:15px" id="activeChatTitle"># general</div>
+                  <div style="font-size:11.5px;color:var(--muted)" id="activeChatSub">Company-wide team conversation</div>
+                </div>
+              </div>
+              <span class="badge green"><span class="live-beacon" style="width:6px;height:6px"></span> Live</span>
+            </div>
+
+            <div class="chat-messages" id="chatMessagesBox">
+              <div style="text-align:center;color:var(--muted);padding:40px">Loading messages...</div>
+            </div>
+
+            <form class="chat-composer" id="chatForm">
+              <div class="emoji-bar">
+                <button type="button" class="emoji-chip" onclick="appendChatEmoji('👍')">👍</button>
+                <button type="button" class="emoji-chip" onclick="appendChatEmoji('🎉')">🎉</button>
+                <button type="button" class="emoji-chip" onclick="appendChatEmoji('🎂')">🎂</button>
+                <button type="button" class="emoji-chip" onclick="appendChatEmoji('👏')">👏</button>
+                <button type="button" class="emoji-chip" onclick="appendChatEmoji('🔥')">🔥</button>
+                <button type="button" class="emoji-chip" onclick="appendChatEmoji('🙏')">🙏</button>
+              </div>
+              <div class="chat-input-row">
+                <input id="chatInput" placeholder="Write a message..." autocomplete="off" />
+                <button type="submit" class="btn primary" id="chatSendBtn">Send ›</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: MEETING SCHEDULER ==================== -->
+      <section class="hub-pane" id="pane_meetings">
+        <div class="card" style="padding:16px 22px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn sm primary" id="mfUpcoming" onclick="filterMeetings('upcoming', this)">Upcoming</button>
+            <button class="btn sm" id="mfPast" onclick="filterMeetings('past', this)">Past / Completed</button>
+            <button class="btn sm" id="mfAll" onclick="filterMeetings('all', this)">All Meetings</button>
+          </div>
+          <button class="btn primary sm" onclick="openMeetingModal()">+ Schedule Meeting</button>
+        </div>
+
+        <div id="meetingsList">Loading meetings...</div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Modal: Send Birthday / Anniversary Wish -->
+<div class="overlay" id="wishModal">
+  <div class="modal" style="max-width:460px">
+    <div class="m-head">
+      <h3 id="wishModalTitle">🎉 Send Celebration Wish</h3>
+      <button class="x" onclick="closeOverlay('wishModal')">×</button>
+    </div>
+    <form id="wishForm">
+      <div class="m-body">
+        <input type="hidden" id="w_emp_id" />
+        <input type="hidden" id="w_type" />
+        <p id="wishTargetSub" style="font-size:13px;color:var(--muted);margin-bottom:12px"></p>
+        <div class="field">
+          <label>Celebration Message *</label>
+          <textarea id="w_message" rows="3" required></textarea>
+        </div>
+        <label style="display:flex;align-items:center;gap:8px;font-size:13px;cursor:pointer">
+          <input type="checkbox" id="w_share_chat" checked style="width:16px;height:16px" />
+          <span>Also post shoutout in <b>#celebrations</b> team chat</span>
+        </label>
+      </div>
+      <div class="m-foot">
+        <button type="button" class="btn" onclick="closeOverlay('wishModal')">Cancel</button>
+        <button type="submit" class="btn primary" id="w_submit">Send Wish 🎉</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Give Employee Recognition / Kudos -->
+<div class="overlay" id="kudosModal">
+  <div class="modal" style="max-width:520px">
+    <div class="m-head">
+      <h3>🏆 Recognize a Colleague</h3>
+      <button class="x" onclick="closeOverlay('kudosModal')">×</button>
+    </div>
+    <form id="kudosForm">
+      <div class="m-body">
+        <div class="field">
+          <label>Select Colleague *</label>
+          <select id="k_recipient" required><option value="">-- Select Employee --</option></select>
+        </div>
+        <div class="field">
+          <label>Choose Recognition Badge *</label>
+          <div class="badge-picker" id="badgePicker">
+            <div class="badge-opt active" data-type="Star Performer" data-emoji="🌟" data-pts="50" onclick="pickBadge(this)">
+              <div style="font-size:22px">🌟</div><div style="font-weight:700;font-size:12px">Star Performer</div><div style="font-size:11px;color:var(--primary)">+50 pts</div>
+            </div>
+            <div class="badge-opt" data-type="Team Player" data-emoji="🤝" data-pts="30" onclick="pickBadge(this)">
+              <div style="font-size:22px">🤝</div><div style="font-weight:700;font-size:12px">Team Player</div><div style="font-size:11px;color:var(--primary)">+30 pts</div>
+            </div>
+            <div class="badge-opt" data-type="Innovator" data-emoji="💡" data-pts="40" onclick="pickBadge(this)">
+              <div style="font-size:22px">💡</div><div style="font-weight:700;font-size:12px">Innovator</div><div style="font-size:11px;color:var(--primary)">+40 pts</div>
+            </div>
+            <div class="badge-opt" data-type="Customer Hero" data-emoji="🚀" data-pts="35" onclick="pickBadge(this)">
+              <div style="font-size:22px">🚀</div><div style="font-weight:700;font-size:12px">Customer Hero</div><div style="font-size:11px;color:var(--primary)">+35 pts</div>
+            </div>
+            <div class="badge-opt" data-type="Mentor" data-emoji="🧠" data-pts="30" onclick="pickBadge(this)">
+              <div style="font-size:22px">🧠</div><div style="font-weight:700;font-size:12px">Mentor</div><div style="font-size:11px;color:var(--primary)">+30 pts</div>
+            </div>
+            <div class="badge-opt" data-type="Quick Learner" data-emoji="⚡" data-pts="25" onclick="pickBadge(this)">
+              <div style="font-size:22px">⚡</div><div style="font-weight:700;font-size:12px">Quick Learner</div><div style="font-size:11px;color:var(--primary)">+25 pts</div>
+            </div>
+          </div>
+        </div>
+        <div class="field">
+          <label>Appreciation Message *</label>
+          <textarea id="k_message" rows="3" placeholder="Tell everyone what made their contribution awesome..." required></textarea>
+        </div>
+      </div>
+      <div class="m-foot">
+        <button type="button" class="btn" onclick="closeOverlay('kudosModal')">Cancel</button>
+        <button type="submit" class="btn primary" id="k_submit">Send Kudos 🏆</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Schedule Meeting -->
+<div class="overlay" id="meetingModal">
+  <div class="modal" style="max-width:580px">
+    <div class="m-head">
+      <h3>📅 Schedule Team Meeting</h3>
+      <button class="x" onclick="closeOverlay('meetingModal')">×</button>
+    </div>
+    <form id="meetingForm">
+      <div class="m-body">
+        <div class="grid-2">
+          <div class="field">
+            <label>Meeting Title *</label>
+            <input id="m_title" placeholder="e.g. Weekly Sprint Sync" required />
+          </div>
+          <div class="field">
+            <label>Meeting Type</label>
+            <select id="m_type">
+              <option value="Team Sync">Team Sync</option>
+              <option value="1:1 Review">1:1 Review</option>
+              <option value="HR Check-in">HR Check-in</option>
+              <option value="Project Kickoff">Project Kickoff</option>
+              <option value="All Hands">All Hands</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:10px">
+          <div class="field">
+            <label>Date *</label>
+            <input type="date" id="m_date" required />
+          </div>
+          <div class="field">
+            <label>Start Time *</label>
+            <input type="time" id="m_start" value="10:00" required />
+          </div>
+          <div class="field">
+            <label>End Time *</label>
+            <input type="time" id="m_end" value="10:30" required />
+          </div>
+        </div>
+
+        <div class="field">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+            <label style="margin-bottom:0">Video Link or Room Location</label>
+            <button type="button" class="btn xs" onclick="fillMeetRoom()">+ Auto Meet Room</button>
+          </div>
+          <input id="m_link" placeholder="https://meet.jit.si/TeamSync or Conference Room A" />
+        </div>
+
+        <div class="field">
+          <label>Agenda / Notes</label>
+          <textarea id="m_desc" rows="2" placeholder="Optional agenda or discussion points..."></textarea>
+        </div>
+
+        <div class="field">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+            <label style="margin-bottom:0">Invite Participants</label>
+            <div style="display:flex;gap:6px">
+              <button type="button" class="btn xs" onclick="toggleAllParts(true)">Select All</button>
+              <button type="button" class="btn xs" onclick="toggleAllParts(false)">Clear</button>
+            </div>
+          </div>
+          <div class="part-picker" id="meetingParticipantsBox">Loading teammates...</div>
+        </div>
+      </div>
+      <div class="m-foot">
+        <button type="button" class="btn" onclick="closeOverlay('meetingModal')">Cancel</button>
+        <button type="submit" class="btn primary" id="m_submit">Schedule &amp; Notify 📅</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const COLORS = ['#4f46e5','#7c3aed','#db2777','#ea580c','#059669','#0891b2','#ca8a04','#2563eb','#dc2626','#0d9488'];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const initials = n => ((n || '').trim().charAt(0) || 'U').toUpperCase();
+const colorFor = s => { let h = 0; for (const c of (s || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
+
+let toastTimer;
+function toast(msg, type = 'ok') {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.className = '', 3200);
+}
+
+async function engageApi(url, opts = {}) {
+  const token = localStorage.getItem('auth_token');
+  const headers = { ...(opts.headers || {}) };
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  if (opts.body && typeof opts.body === 'object') headers['Content-Type'] = 'application/json';
+  const cfg = { credentials: 'same-origin', ...opts, headers };
+  if (opts.body && typeof opts.body === 'object') cfg.body = JSON.stringify(opts.body);
+  const res = await fetch(url, cfg);
+  if (res.status === 401) {
+    localStorage.removeItem('auth_token');
+    window.location.href = '/login';
+    throw new Error('Session expired.');
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.message || 'Request failed.');
+  return data;
+}
+
+function renderAvatar(name, avatarUrl, cls = '') {
+  const nm = name || 'User';
+  if (avatarUrl) {
+    return `<div class="avatar ${cls}" style="background:#e5e7eb"><img src="${esc(avatarUrl)}" alt="" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.outerHTML='<div class=\\'avatar ${cls}\\' style=\\'background:${colorFor(nm)}\\'>${esc(initials(nm))}</div>'"/></div>`;
+  }
+  return `<div class="avatar ${cls}" style="background:${colorFor(nm)}">${esc(initials(nm))}</div>`;
+}
+
+// Theme sync
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('theme', t); localStorage.setItem('edm_theme', t); } catch (_) {}
+}
+try { setTheme(localStorage.getItem('theme') || localStorage.getItem('edm_theme') || 'light'); } catch (_) {}
+document.getElementById('themeBtn')?.addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+document.getElementById('empThemeBtn')?.addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+
+let directory = { members: [], employees: [], currentUser: null };
+let celebrationsData = { birthdays: [], anniversaries: [], today: [], upcoming: [] };
+let celebFilter = 'all';
+let meetingFilter = 'upcoming';
+
+let selectedBadge = { type: 'Star Performer', emoji: '🌟', pts: 50 };
+let activeChat = { mode: 'channel', channel: 'general', dmUserId: null, lastId: 0 };
+let chatPollTimer = null;
+
+function closeOverlay(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+function switchHubTab(tabKey) {
+  document.querySelectorAll('.hub-tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tabKey));
+  document.querySelectorAll('.hub-pane').forEach(p => p.classList.toggle('active', p.id === 'pane_' + tabKey));
+  const url = new URL(window.location);
+  url.searchParams.set('tab', tabKey);
+  window.history.replaceState({}, '', url);
+
+  if (tabKey === 'celebrations') loadCelebrations();
+  else if (tabKey === 'recognition') loadRecognitions();
+  else if (tabKey === 'chat') { loadChatMessages(true); startChatPolling(); }
+  else if (tabKey === 'meetings') loadMeetings();
+
+  if (tabKey !== 'chat') stopChatPolling();
+}
+
+/* ==================== INIT DIRECTORY & ROLE ==================== */
+async function initHub() {
+  try {
+    directory = await engageApi('/api/engage/directory');
+    if (directory.currentUser && directory.currentUser.role === 'employee') {
+      document.getElementById('appShell').classList.add('emp-mode');
+    }
+
+    // Populate Kudos recipient select (exclude self)
+    const kSel = document.getElementById('k_recipient');
+    const otherEmps = (directory.employees || []).filter(e => !directory.currentUser || e.employee_id !== directory.currentUser.employee_id);
+    kSel.innerHTML = '<option value="">-- Select Colleague --</option>' +
+      otherEmps.map(e => `<option value="${e.employee_id}">${esc(e.full_name)} (${esc(e.department)} · ${esc(e.designation)})</option>`).join('');
+
+    // Populate Meeting participant checkboxes
+    const mBox = document.getElementById('meetingParticipantsBox');
+    mBox.innerHTML = (directory.employees || []).map(e => `
+      <label class="part-item">
+        <input type="checkbox" class="meet-part-chk" value="${e.employee_id}" />
+        ${renderAvatar(e.full_name, e.avatar, 'sm')}
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:700;font-size:13px">${esc(e.full_name)}</div>
+          <div style="font-size:11px;color:var(--muted)">${esc(e.department)} · ${esc(e.designation)}</div>
+        </div>
+      </label>
+    `).join('') || '<div style="color:var(--muted);padding:10px">No active employees found.</div>';
+
+    renderChatDirectory();
+  } catch (err) {
+    toast(err.message, 'bad');
+  }
+
+  // Load overview counts & initial tab
+  const params = new URLSearchParams(window.location.search);
+  const tab = params.get('tab');
+  const dmUser = params.get('dm');
+  if (dmUser && directory.members) {
+    const m = directory.members.find(x => String(x.user_id) === String(dmUser));
+    if (m) openChatRoom('dm', m.user_id, m.full_name, m.designation);
+  }
+  loadOverviewBadges();
+  if (tab && ['celebrations', 'recognition', 'chat', 'meetings'].includes(tab)) {
+    switchHubTab(tab);
+  } else {
+    loadCelebrations();
+  }
+}
+
+async function loadOverviewBadges() {
+  try {
+    const ov = await engageApi('/api/engage/overview');
+    const cToday = (ov.celebrations?.today || []).length;
+    const bC = document.getElementById('badgeCeleb');
+    bC.textContent = cToday;
+    bC.style.display = cToday > 0 ? 'inline-block' : 'none';
+
+    const bChat = document.getElementById('badgeChat');
+    bChat.textContent = ov.unreadChatCount || 0;
+    bChat.style.display = ov.unreadChatCount > 0 ? 'inline-block' : 'none';
+
+    const bMeet = document.getElementById('badgeMeet');
+    const mCnt = (ov.upcomingMeetings || []).length;
+    bMeet.textContent = mCnt;
+    bMeet.style.display = mCnt > 0 ? 'inline-block' : 'none';
+  } catch (_) {}
+}
+
+/* ==================== 1. CELEBRATIONS ==================== */
+async function loadCelebrations() {
+  try {
+    celebrationsData = await engageApi('/api/engage/celebrations');
+    renderCelebrations();
+  } catch (err) {
+    toast(err.message, 'bad');
+  }
+}
+
+function filterCelebrations(type, btn) {
+  celebFilter = type;
+  ['cfAll', 'cfBday', 'cfAnniv'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.className = 'btn sm';
+  });
+  if (btn) btn.className = 'btn sm primary';
+  renderCelebrations();
+}
+
+function renderCelebrations() {
+  const todayList = celebrationsData.today || [];
+  const spotSub = document.getElementById('celebSpotlightSub');
+  if (todayList.length) {
+    spotSub.innerHTML = todayList.map(c =>
+      `<span class="badge" style="background:rgba(255,255,255,.2);color:#fff;margin:6px 6px 0 0;padding:6px 12px">${c.type === 'birthday' ? '🎂' : '🎉'} ${esc(c.full_name)} (${c.type === 'birthday' ? 'Birthday Today!' : c.years + ' Yr Anniversary!'})</span>`
+    ).join('');
+  } else {
+    spotSub.textContent = 'No team birthdays or anniversaries today — check upcoming 30-day milestones below!';
+  }
+
+  let items = [...(celebrationsData.birthdays || []), ...(celebrationsData.anniversaries || [])];
+  if (celebFilter !== 'all') items = items.filter(x => x.type === celebFilter);
+  items.sort((a, b) => a.days_left - b.days_left);
+
+  const grid = document.getElementById('celebGrid');
+  if (!items.length) {
+    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:36px;color:var(--muted)">🎂 No birthdays or anniversaries coming up in the next 30 days.</div>';
+    return;
+  }
+
+  grid.innerHTML = items.map(c => {
+    const isToday = c.days_left === 0;
+    const isBday = c.type === 'birthday';
+    const dayLbl = isToday ? '🎉 Today!' : (c.days_left === 1 ? 'Tomorrow' : `in ${c.days_left} days`);
+    const subLbl = isBday ? `🎂 Birthday · ${c.date_str}` : `🏆 ${c.years} Year${c.years > 1 ? 's' : ''} Anniversary · ${c.date_str}`;
+
+    return `
+      <div class="celeb-card ${isToday ? 'is-today' : ''}">
+        ${renderAvatar(c.full_name, c.avatar, 'lg')}
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
+            <div style="font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.full_name)}</div>
+            <span class="badge ${isToday ? 'pink' : 'indigo'}">${dayLbl}</span>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px">${esc(c.designation)} · ${esc(c.department)}</div>
+          <div style="font-size:12.5px;font-weight:700;margin:6px 0 10px">${subLbl}</div>
+          <button class="btn xs ${c.wished_today ? 'success' : 'primary'}" onclick="openWishModal(${c.employee_id}, '${c.type}', '${esc(c.full_name)}', ${c.years || 0})">
+            ${c.wished_today ? '✓ Wished Today' : '🎉 Send Wish'}
+          </button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function openWishModal(empId, type, name, years = 0) {
+  document.getElementById('w_emp_id').value = empId;
+  document.getElementById('w_type').value = type;
+  document.getElementById('wishModalTitle').textContent = type === 'birthday' ? `🎂 Birthday Wish for ${name}` : `🎉 Work Anniversary Wish`;
+  document.getElementById('wishTargetSub').textContent = `Send a celebration alert notification directly to ${name}.`;
+  document.getElementById('w_message').value = type === 'birthday'
+    ? `Happy Birthday, ${name}! Wishing you a fantastic year ahead filled with health, happiness, and success! 🎂🎉`
+    : `Congratulations on completing ${years || 1} amazing year${years > 1 ? 's' : ''} with the team, ${name}! Thank you for everything you do! 🎉🏆`;
+  document.getElementById('wishModal').classList.add('open');
+}
+
+document.getElementById('wishForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = document.getElementById('w_submit');
+  btn.disabled = true;
+  try {
+    const res = await engageApi('/api/engage/celebrations/wish', {
+      method: 'POST',
+      body: {
+        employee_id: document.getElementById('w_emp_id').value,
+        celebration_type: document.getElementById('w_type').value,
+        message: document.getElementById('w_message').value,
+        share_in_chat: document.getElementById('w_share_chat').checked
+      }
+    });
+    toast(res.message, 'ok');
+    closeOverlay('wishModal');
+    loadCelebrations();
+    loadOverviewBadges();
+  } catch (err) {
+    toast(err.message, 'bad');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* ==================== 2. RECOGNITION ==================== */
+function pickBadge(el) {
+  document.querySelectorAll('.badge-opt').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  selectedBadge = {
+    type: el.dataset.type,
+    emoji: el.dataset.emoji,
+    pts: Number(el.dataset.pts) || 25
+  };
+}
+
+function openKudosModal() {
+  document.getElementById('kudosForm').reset();
+  document.getElementById('kudosModal').classList.add('open');
+}
+
+async function loadRecognitions() {
+  try {
+    const data = await engageApi('/api/engage/recognitions');
+    const feed = document.getElementById('kudosFeed');
+    const board = document.getElementById('leaderboardList');
+
+    if (!(data.feed || []).length) {
+      feed.innerHTML = `<div class="card" style="text-align:center;padding:42px 20px;color:var(--muted)">🏆 No recognitions posted yet. Click <b>+ Recognize Someone</b> to award the first kudos badge!</div>`;
+    } else {
+      feed.innerHTML = data.feed.map(r => {
+        const canDel = directory.currentUser && (['admin', 'hr'].includes(directory.currentUser.role) || directory.currentUser.user_id === r.sender_user_id);
+        return `
+          <div class="kudos-card">
+            <div class="kudos-head">
+              <div style="display:flex;align-items:center;gap:12px">
+                ${renderAvatar(r.recipient_name, r.recipient_avatar)}
+                <div>
+                  <div style="font-weight:800;font-size:15px">${esc(r.recipient_name)}</div>
+                  <div style="font-size:12px;color:var(--muted)">${esc(r.recipient_designation)} · ${esc(r.recipient_dept)}</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:6px">
+                <span class="badge purple">${esc(r.badge_emoji)} ${esc(r.badge_type)}</span>
+                <span class="badge green">+${r.points} pts</span>
+              </div>
+            </div>
+            <div class="kudos-msg">“${esc(r.message)}”</div>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+              <div style="font-size:12px;color:var(--muted)">Awarded by <b>${esc(r.sender_name)}</b> · ${String(r.created_at).slice(0, 10)}</div>
+              <div style="display:flex;gap:8px;align-items:center">
+                <button class="like-btn ${r.liked_by_me ? 'liked' : ''}" onclick="toggleKudosLike(${r.id}, this)">
+                  👏 Applaud <span>${r.likes_count || 0}</span>
+                </button>
+                ${canDel ? `<button class="btn xs danger" onclick="deleteRecognition(${r.id})">🗑</button>` : ''}
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    if (!(data.leaderboard || []).length) {
+      board.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:12px 0">Leaderboard updates as soon as colleagues receive points.</div>';
+    } else {
+      board.innerHTML = data.leaderboard.map((l, idx) => `
+        <div class="leader-row">
+          <div class="rank-badge ${idx < 3 ? 'r' + (idx + 1) : ''}">${idx + 1}</div>
+          ${renderAvatar(l.full_name, l.avatar, 'sm')}
+          <div style="flex:1;min-width:0">
+            <div style="font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(l.full_name)}</div>
+            <div style="font-size:11.5px;color:var(--muted)">${esc(l.department)} · ${l.badges_count} badge${l.badges_count > 1 ? 's' : ''}</div>
+          </div>
+          <span class="badge indigo">${l.total_points} pts</span>
+        </div>`).join('');
+    }
+  } catch (err) {
+    toast(err.message, 'bad');
+  }
+}
+
+document.getElementById('kudosForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = document.getElementById('k_submit');
+  btn.disabled = true;
+  try {
+    const res = await engageApi('/api/engage/recognitions', {
+      method: 'POST',
+      body: {
+        recipient_id: document.getElementById('k_recipient').value,
+        badge_type: selectedBadge.type,
+        badge_emoji: selectedBadge.emoji,
+        points: selectedBadge.pts,
+        message: document.getElementById('k_message').value
+      }
+    });
+    toast(res.message, 'ok');
+    closeOverlay('kudosModal');
+    switchHubTab('recognition');
+  } catch (err) {
+    toast(err.message, 'bad');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+async function toggleKudosLike(id, btn) {
+  try {
+    const res = await engageApi(`/api/engage/recognitions/${id}/like`, { method: 'POST' });
+    btn.classList.toggle('liked', res.liked);
+    btn.querySelector('span').textContent = res.likes_count;
+  } catch (_) {}
+}
+
+async function deleteRecognition(id) {
+  try {
+    await engageApi(`/api/engage/recognitions/${id}`, { method: 'DELETE' });
+    toast('Recognition removed.', 'ok');
+    loadRecognitions();
+  } catch (err) {
+    toast(err.message, 'bad');
+  }
+}
+
+/* ==================== 3. INTERNAL CHAT ==================== */
+function renderChatDirectory() {
+  const q = (document.getElementById('chatDirSearch').value || '').trim().toLowerCase();
+  const box = document.getElementById('chatDmList');
+  const others = (directory.members || []).filter(m => !m.is_self && (!q || m.full_name.toLowerCase().includes(q) || (m.department || '').toLowerCase().includes(q)));
+
+  if (!others.length) {
+    box.innerHTML = '<div style="padding:10px;color:var(--muted);font-size:12px">No teammates found.</div>';
+    return;
+  }
+
+  box.innerHTML = others.map(m => `
+    <div class="chat-room ${activeChat.mode === 'dm' && activeChat.dmUserId === m.user_id ? 'active' : ''}" id="room_dm_${m.user_id}" onclick="openChatRoom('dm', ${m.user_id}, '${esc(m.full_name)}', '${esc(m.designation)}')">
+      ${renderAvatar(m.full_name, m.avatar, 'sm')}
+      <div style="flex:1;min-width:0">
+        <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.full_name)}</div>
+        <div style="font-size:10.5px;color:var(--muted)">${esc(m.designation || m.role)}</div>
+      </div>
+      ${m.unread_count > 0 ? `<span class="tab-badge">${m.unread_count}</span>` : ''}
+    </div>`).join('');
+}
+
+document.getElementById('chatDirSearch').addEventListener('input', renderChatDirectory);
+
+function openChatRoom(mode, target, title, sub = '') {
+  document.querySelectorAll('.chat-room').forEach(r => r.classList.remove('active'));
+  if (mode === 'channel') {
+    activeChat = { mode: 'channel', channel: target, dmUserId: null, lastId: 0 };
+    document.getElementById('room_ch_' + target)?.classList.add('active');
+    document.getElementById('activeChatTitle').textContent = title;
+    document.getElementById('activeChatSub').textContent = target === 'announcements' ? 'Official Admin & HR Broadcasts' : (target === 'celebrations' ? 'Birthdays, Anniversaries & Wishes' : 'Company-wide team channel');
+  } else {
+    activeChat = { mode: 'dm', channel: 'dm', dmUserId: Number(target), lastId: 0 };
+    document.getElementById('room_dm_' + target)?.classList.add('active');
+    document.getElementById('activeChatTitle').textContent = title;
+    document.getElementById('activeChatSub').textContent = sub || 'Direct Message';
+  }
+  document.getElementById('chatShell').classList.add('mobile-thread');
+  loadChatMessages(true);
+}
+
+async function loadChatMessages(fullReset = false) {
+  try {
+    const after = fullReset ? 0 : activeChat.lastId;
+    const q = activeChat.mode === 'dm'
+      ? `dm_user_id=${activeChat.dmUserId}&after_id=${after}`
+      : `channel=${activeChat.channel}&after_id=${after}`;
+    const data = await engageApi(`/api/engage/chat/messages?${q}`);
+    const msgs = data.messages || [];
+    const box = document.getElementById('chatMessagesBox');
+
+    if (fullReset) {
+      if (!msgs.length) {
+        box.innerHTML = '<div style="text-align:center;color:var(--muted);padding:44px 16px">💬 No messages here yet. Say hello to start the conversation!</div>';
+        return;
+      }
+      box.innerHTML = '';
+    } else if (!msgs.length) {
+      return;
+    }
+
+    if (box.innerHTML.includes('No messages here yet')) box.innerHTML = '';
+
+    msgs.forEach(m => {
+      if (m.id > activeChat.lastId) activeChat.lastId = m.id;
+      const t = String(m.created_at || '').slice(11, 16) || '';
+      const row = document.createElement('div');
+      row.className = 'msg-row' + (m.is_mine ? ' mine' : '');
+      row.innerHTML = `
+        ${renderAvatar(m.sender_name, m.sender_avatar, 'sm')}
+        <div>
+          <div class="msg-meta">
+            <b>${esc(m.sender_name)}</b>
+            ${['admin', 'hr'].includes(m.sender_role) ? `<span class="badge indigo" style="padding:1px 6px;font-size:9.5px">${m.sender_role.toUpperCase()}</span>` : ''}
+            <span>${t}</span>
+          </div>
+          <div class="msg-bubble">${esc(m.message)}</div>
+        </div>`;
+      box.appendChild(row);
+    });
+    box.scrollTop = box.scrollHeight;
+    loadOverviewBadges();
+  } catch (_) {}
+}
+
+function appendChatEmoji(em) {
+  const inp = document.getElementById('chatInput');
+  inp.value += em;
+  inp.focus();
+}
+
+document.getElementById('chatForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const inp = document.getElementById('chatInput');
+  const text = inp.value.trim();
+  if (!text) return;
+
+  const btn = document.getElementById('chatSendBtn');
+  btn.disabled = true;
+  try {
+    await engageApi('/api/engage/chat/messages', {
+      method: 'POST',
+      body: {
+        channel: activeChat.mode === 'channel' ? activeChat.channel : 'dm',
+        recipient_user_id: activeChat.mode === 'dm' ? activeChat.dmUserId : null,
+        message: text
+      }
+    });
+    inp.value = '';
+    await loadChatMessages(false);
+  } catch (err) {
+    toast(err.message, 'bad');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+function startChatPolling() {
+  stopChatPolling();
+  chatPollTimer = setInterval(() => loadChatMessages(false), 3000);
+}
+function stopChatPolling() {
+  if (chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
+}
+
+/* ==================== 4. MEETING SCHEDULER ==================== */
+function filterMeetings(f, btn) {
+  meetingFilter = f;
+  ['mfUpcoming', 'mfPast', 'mfAll'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.className = 'btn sm';
+  });
+  if (btn) btn.className = 'btn sm primary';
+  loadMeetings();
+}
+
+function openMeetingModal() {
+  document.getElementById('meetingForm').reset();
+  document.getElementById('m_date').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('m_start').value = '10:00';
+  document.getElementById('m_end').value = '10:30';
+  toggleAllParts(false);
+  document.getElementById('meetingModal').classList.add('open');
+}
+
+function fillMeetRoom() {
+  const slug = 'WorkSync-' + Math.random().toString(36).slice(2, 8).toUpperCase();
+  document.getElementById('m_link').value = `https://meet.jit.si/${slug}`;
+}
+
+function toggleAllParts(checked) {
+  document.querySelectorAll('.meet-part-chk').forEach(c => c.checked = checked);
+}
+
+async function loadMeetings() {
+  try {
+    const data = await engageApi(`/api/engage/meetings?filter=${meetingFilter}`);
+    const list = data.meetings || [];
+    const box = document.getElementById('meetingsList');
+
+    if (!list.length) {
+      box.innerHTML = `<div class="card" style="text-align:center;padding:44px 20px;color:var(--muted)">📅 No ${meetingFilter} meetings scheduled. Click <b>+ Schedule Meeting</b> to organize one!</div>`;
+      return;
+    }
+
+    const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    box.innerHTML = list.map(m => {
+      const [, mo, dy] = String(m.meeting_date).slice(0, 10).split('-').map(Number);
+      const isUrl = m.location_or_link && /^https?:\/\//i.test(m.location_or_link);
+      const statusCls = m.status === 'Scheduled' ? 'green' : (m.status === 'Cancelled' ? 'red' : 'indigo');
+
+      return `
+        <div class="meet-card">
+          <div style="display:flex;gap:16px;flex:1;min-width:260px">
+            <div class="date-box">
+              <div class="mo">${MONTHS[(mo || 1) - 1]}</div>
+              <div class="dy">${dy || '--'}</div>
+            </div>
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px">
+                <span class="badge indigo">${esc(m.meeting_type)}</span>
+                <span class="badge ${statusCls}">${m.status}</span>
+                <span style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--muted)">🕒 ${m.start_time} – ${m.end_time}</span>
+              </div>
+              <div style="font-weight:800;font-size:16px">${esc(m.title)}</div>
+              ${m.description ? `<div style="font-size:13px;color:var(--muted);margin-top:3px">${esc(m.description)}</div>` : ''}
+              <div style="font-size:12px;color:var(--muted);margin-top:6px">
+                Organizer: <b>${esc(m.organizer_name)}</b>
+                ${m.location_or_link ? ` · ${isUrl ? `<a href="${esc(m.location_or_link)}" target="_blank" style="color:var(--primary);font-weight:700">🔗 Join Meeting Link ›</a>` : `📍 ${esc(m.location_or_link)}`}` : ''}
+              </div>
+              ${(m.participants || []).length ? `
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
+                  ${m.participants.map(p => `
+                    <span class="badge ${p.rsvp_status === 'Accepted' ? 'green' : (p.rsvp_status === 'Declined' ? 'red' : 'amber')}" style="font-size:11px">
+                      ${esc(p.full_name)} (${p.rsvp_status})
+                    </span>`).join('')}
+                </div>` : ''}
+            </div>
+          </div>
+
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            ${m.status === 'Scheduled' && m.is_invited ? `
+              <button class="btn xs ${m.my_rsvp === 'Accepted' ? 'success' : ''}" onclick="rsvpMeeting(${m.id}, 'Accepted')">✓ Accept</button>
+              <button class="btn xs ${m.my_rsvp === 'Declined' ? 'solid-red' : ''}" onclick="rsvpMeeting(${m.id}, 'Declined')">✕ Decline</button>
+            ` : ''}
+            ${m.can_manage && m.status === 'Scheduled' ? `
+              <button class="btn xs" onclick="setMeetingStatus(${m.id}, 'Completed')">✓ Done</button>
+              <button class="btn xs danger" onclick="setMeetingStatus(${m.id}, 'Cancelled')">Cancel</button>
+            ` : ''}
+            ${m.can_manage ? `<button class="btn xs danger" onclick="deleteMeeting(${m.id})" title="Delete meeting">🗑</button>` : ''}
+          </div>
+        </div>`;
+    }).join('');
+  } catch (err) {
+    toast(err.message, 'bad');
+  }
+}
+
+document.getElementById('meetingForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = document.getElementById('m_submit');
+  btn.disabled = true;
+  try {
+    const partIds = Array.from(document.querySelectorAll('.meet-part-chk:checked')).map(c => Number(c.value));
+    const res = await engageApi('/api/engage/meetings', {
+      method: 'POST',
+      body: {
+        title: document.getElementById('m_title').value,
+        meeting_type: document.getElementById('m_type').value,
+        meeting_date: document.getElementById('m_date').value,
+        start_time: document.getElementById('m_start').value,
+        end_time: document.getElementById('m_end').value,
+        location_or_link: document.getElementById('m_link').value,
+        description: document.getElementById('m_desc').value,
+        participant_ids: partIds
+      }
+    });
+    toast(res.message, 'ok');
+    closeOverlay('meetingModal');
+    switchHubTab('meetings');
+    loadOverviewBadges();
+  } catch (err) {
+    toast(err.message, 'bad');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+async function rsvpMeeting(id, status) {
+  try {
+    const res = await engageApi(`/api/engage/meetings/${id}/rsvp`, { method: 'PUT', body: { rsvp_status: status } });
+    toast(res.message, 'ok');
+    loadMeetings();
+  } catch (err) {
+    toast(err.message, 'bad');
+  }
+}
+
+async function setMeetingStatus(id, status) {
+  try {
+    const res = await engageApi(`/api/engage/meetings/${id}/status`, { method: 'PUT', body: { status } });
+    toast(res.message, 'ok');
+    loadMeetings();
+    loadOverviewBadges();
+  } catch (err) {
+    toast(err.message, 'bad');
+  }
+}
+
+async function deleteMeeting(id) {
+  try {
+    await engageApi(`/api/engage/meetings/${id}`, { method: 'DELETE' });
+    toast('Meeting deleted.', 'ok');
+    loadMeetings();
+    loadOverviewBadges();
+  } catch (err) {
+    toast(err.message, 'bad');
+  }
+}
+
+['wishModal', 'kudosModal', 'meetingModal'].forEach(id => {
+  document.getElementById(id).addEventListener('mousedown', e => { if (e.target.id === id) closeOverlay(id); });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') ['wishModal', 'kudosModal', 'meetingModal'].forEach(closeOverlay);
+});
+
+initHub();
+</script>
+</body>
+</html>

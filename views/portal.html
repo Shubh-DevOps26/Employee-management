@@ -634,6 +634,12 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
 
     <button class="icon-btn" id="themeBtn" title="Toggle Theme" aria-label="Toggle Theme">🌓</button>
 
+    <!-- Team Hub & Internal Chat -->
+    <a class="icon-btn" href="/engage?tab=chat" title="Team Hub (Alerts, Recognition, Chat & Meetings)" aria-label="Team Hub">
+      💬
+      <span class="badge" id="hubChatBadge" style="display:none">0</span>
+    </a>
+
     <!-- Notifications Bell -->
     <div style="position:relative">
       <button class="icon-btn" id="notifBell" title="Notifications">
@@ -662,6 +668,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
       </div>
       <div class="dropdown-menu" id="userMenu">
         <button class="dropdown-item" onclick="switchTab('profile')">👤 My Full Profile</button>
+        <a class="dropdown-item" href="/engage?tab=celebrations">🎂 Celebrations &amp; Alerts</a>
+        <a class="dropdown-item" href="/engage?tab=recognition">🏆 Recognition &amp; Kudos</a>
+        <a class="dropdown-item" href="/engage?tab=chat">💬 Team Chat</a>
+        <a class="dropdown-item" href="/engage?tab=meetings">📅 Meeting Scheduler</a>
         <button class="dropdown-item" onclick="openChangePwdModal()">🔑 Change Password</button>
         <div id="adminSwitchWrap" style="display:none">
           <a class="dropdown-item" href="/dashboard" style="color:var(--primary)">⚙️ Admin Dashboard</a>
@@ -719,6 +729,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
         </button>
       </div>
     </div>
+
+    <!-- Live Birthday & Anniversary Alert Banner -->
+    <div id="ov_celeb_alert_banner" style="display:none;margin-bottom:22px"></div>
 
     <!-- Live Web Punch Card -->
     <div class="punch-card">
@@ -836,6 +849,28 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
           <button class="btn sm" onclick="switchTab('payslips')">All Payslips ›</button>
         </div>
         <div id="ov_latest_payslip_box">Loading payslip...</div>
+      </div>
+    </div>
+
+    <!-- Collaboration & Team Pulse (Meetings + Recognition + Chat) -->
+    <div class="grid-2">
+      <div class="box">
+        <div class="box-head">
+          <h3>📅 Upcoming Meetings</h3>
+          <div style="display:flex;gap:6px">
+            <a class="btn sm" href="/engage?tab=chat">💬 Team Chat ›</a>
+            <a class="btn sm primary" href="/engage?tab=meetings">Scheduler ›</a>
+          </div>
+        </div>
+        <div id="ov_upcoming_meetings">Loading meetings...</div>
+      </div>
+
+      <div class="box">
+        <div class="box-head">
+          <h3>🏆 Recent Recognition &amp; Kudos</h3>
+          <a class="btn sm primary" href="/engage?tab=recognition">+ Give Kudos ›</a>
+        </div>
+        <div id="ov_recent_kudos">Loading recognitions...</div>
       </div>
     </div>
   </section>
@@ -1472,10 +1507,106 @@ async function loadSummary() {
     }
 
     loadNotificationsList();
+    loadPortalEngagePulse();
 
   } catch (err) {
     toast(err.message, 'bad');
   }
+}
+
+async function loadPortalEngagePulse() {
+  try {
+    const ov = await portalApi('/api/engage/overview');
+
+    // Unread chat badge
+    const chatBadge = document.getElementById('hubChatBadge');
+    if (chatBadge) {
+      if (ov.unreadChatCount > 0) {
+        chatBadge.textContent = ov.unreadChatCount;
+        chatBadge.style.display = 'inline-block';
+      } else {
+        chatBadge.style.display = 'none';
+      }
+    }
+
+    // Birthday & Anniversary Alert Banner
+    const banner = document.getElementById('ov_celeb_alert_banner');
+    if (banner) {
+      const todayCelebs = ov.celebrations?.today || [];
+      const upcomingCelebs = (ov.celebrations?.upcoming || []).slice(0, 3);
+      const showList = todayCelebs.length ? todayCelebs : upcomingCelebs;
+
+      if (showList.length) {
+        const isToday = todayCelebs.length > 0;
+        const first = showList[0];
+        const summary = showList.map(c =>
+          `${c.type === 'birthday' ? '🎂' : '🎉'} <b>${esc(c.full_name)}</b> (${c.type === 'birthday' ? 'Birthday' : c.years + ' Yr Anniversary'} · ${c.days_left === 0 ? 'Today!' : 'in ' + c.days_left + 'd'})`
+        ).join(' &nbsp;•&nbsp; ');
+
+        banner.style.display = 'block';
+        banner.innerHTML = `
+          <div class="leave-alert-card" style="justify-content:space-between;flex-wrap:wrap;background:${isToday ? 'var(--primary-soft)' : 'var(--amber-soft)'};border-color:${isToday ? 'rgba(79,70,229,.3)' : 'rgba(245,158,11,.3)'}">
+            <div style="display:flex;align-items:center;gap:12px;flex:1;min-width:240px">
+              <span class="leave-alert-icon">${isToday ? '🥳' : '🎂'}</span>
+              <div>
+                <div style="font-weight:800;font-size:13.5px">${isToday ? "Today's Team Celebrations!" : 'Upcoming Birthdays &amp; Anniversaries'}</div>
+                <div style="font-size:12.5px;color:var(--muted);margin-top:2px">${summary}</div>
+              </div>
+            </div>
+            <a class="btn sm primary" href="/engage?tab=celebrations">🎉 Send Wish ›</a>
+          </div>`;
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+
+    // Upcoming Meetings Widget
+    const meetBox = document.getElementById('ov_upcoming_meetings');
+    if (meetBox) {
+      const mList = ov.upcomingMeetings || [];
+      if (!mList.length) {
+        meetBox.innerHTML = `
+          <div class="modern-empty-state" style="padding:24px 14px">
+            <div class="empty-icon-wrap">📅</div>
+            <div class="empty-title">No Upcoming Meetings</div>
+            <div class="empty-sub">Your calendar is clear. Schedule a sync anytime in the Team Hub.</div>
+            <a class="btn sm primary" href="/engage?tab=meetings" style="margin-top:10px">+ Schedule Meeting</a>
+          </div>`;
+      } else {
+        meetBox.innerHTML = mList.slice(0, 3).map(m => `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--soft);margin-bottom:10px">
+            <div style="min-width:0;flex:1">
+              <div style="font-weight:700;font-size:13.5px">${esc(m.title)}</div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px">📅 ${String(m.meeting_date).slice(0,10)} · 🕒 ${m.start_time}–${m.end_time}</div>
+            </div>
+            <a class="btn sm" href="/engage?tab=meetings">${m.my_rsvp === 'Pending' ? 'RSVP ›' : esc(m.my_rsvp || 'Open')}</a>
+          </div>`).join('');
+      }
+    }
+
+    // Recent Recognition Widget
+    const kudosBox = document.getElementById('ov_recent_kudos');
+    if (kudosBox) {
+      const rList = ov.recentRecognitions || [];
+      if (!rList.length) {
+        kudosBox.innerHTML = `
+          <div class="modern-empty-state" style="padding:24px 14px">
+            <div class="empty-icon-wrap">🏆</div>
+            <div class="empty-title">Wall of Fame Awaits</div>
+            <div class="empty-sub">Recognize a helpful colleague with a badge and appreciation points.</div>
+            <a class="btn sm primary" href="/engage?tab=recognition" style="margin-top:10px">+ Give Kudos</a>
+          </div>`;
+      } else {
+        kudosBox.innerHTML = rList.slice(0, 3).map(r => `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--soft);margin-bottom:10px">
+            <div style="min-width:0;flex:1">
+              <div style="font-weight:700;font-size:13.5px">${esc(r.badge_emoji)} ${esc(r.recipient_name)} <span class="tag green" style="font-size:10px">+${r.points} pts</span></div>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">“${esc(r.message)}” — ${esc(r.sender_name)}</div>
+            </div>
+          </div>`).join('');
+      }
+    }
+  } catch (_) {}
 }
 
 // Check-in action

@@ -679,6 +679,9 @@ kbd{background:var(--soft);border:1px solid var(--line);border-radius:6px;paddin
     <a class="nav" data-tip="Employee Report" href="/report" aria-label="Report">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
     </a>
+    <a class="nav" data-tip="Team Hub (Chat, Kudos & Meetings)" href="/engage" aria-label="Team Hub">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </a>
     <a class="nav" data-tip="Employee Portal" href="/portal" aria-label="Portal">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
     </a>
@@ -1663,6 +1666,19 @@ function renderOverview(el) {
     </div>
 
     <!-- Celebrations: Birthdays & Anniversaries Widget -->
+    <div class="box" style="padding:16px 20px">
+      <div class="box-head" style="margin-bottom:12px">
+        <h3>🚀 Team Engagement &amp; Collaboration Hub</h3>
+        <a class="btn sm primary" href="/engage">Open Full Hub ›</a>
+      </div>
+      <div class="quick">
+        <a class="btn sm" href="/engage?tab=celebrations">🎂 Birthday &amp; Anniversary Alerts</a>
+        <a class="btn sm" href="/engage?tab=recognition">🏆 Employee Recognition</a>
+        <a class="btn sm" href="/engage?tab=chat">💬 Internal Team Chat</a>
+        <a class="btn sm" href="/engage?tab=meetings">📅 Meeting Scheduler</a>
+      </div>
+    </div>
+
     <div class="two">
       <div class="box">
         <div class="box-head">
@@ -1899,6 +1915,7 @@ function renderUpcomingBirthdays(list) {
           <div class="event-sub">${esc(b.department)} &bull; ${esc(b.date_str)}</div>
         </div>
         <span class="event-badge ${badgeCls}">${badgeTxt}</span>
+        <button class="btn sm" onclick="sendQuickCelebrationWish(${b.id}, 'birthday', '${esc(b.full_name)}', this)" title="Send Birthday Alert">🎉 Wish</button>
       </div>`;
   }).join('');
 }
@@ -1923,8 +1940,24 @@ function renderUpcomingAnniversaries(list) {
           <div class="event-sub">Completing <b>${a.years} Year${a.years > 1 ? 's' : ''}</b> &bull; ${esc(a.date_str)}</div>
         </div>
         <span class="event-badge ${badgeCls}">${badgeTxt}</span>
+        <button class="btn sm" onclick="sendQuickCelebrationWish(${a.id}, 'anniversary', '${esc(a.full_name)}', this)" title="Send Anniversary Alert">🏆 Wish</button>
       </div>`;
   }).join('');
+}
+
+async function sendQuickCelebrationWish(empId, type, name, btn) {
+  if (btn) btn.disabled = true;
+  try {
+    const res = await api('/api/engage/celebrations/wish', {
+      method: 'POST',
+      body: { employee_id: empId, celebration_type: type, share_in_chat: true }
+    });
+    toast(res.message);
+    if (btn) btn.textContent = '✓ Wished';
+  } catch (err) {
+    toast(err.message, 'bad');
+    if (btn) btn.disabled = false;
+  }
 }
 
 /* Render Pending Leaves Widget with Quick 1-Click Approve/Reject */

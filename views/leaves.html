@@ -1,197 +1,493 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Leaves</title>
+<title>Leave Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f3f4f7; --panel:#ffffff; --soft:#f6f7f9; --text:#111827; --muted:#6b7280; --line:#eceef2;
-  --primary:#1f5fd6; --primary-soft:#e8f0fe; --accent:#f58a5b; --accent-soft:#fff1ea;
-  --green:#16a34a; --green-soft:#e7f7ed; --red:#dc2626; --red-soft:#fde8e8;
-  --amber:#d97706; --amber-soft:#fef3c7;
-  --shadow:0 1px 2px rgba(16,24,40,.05),0 8px 24px rgba(16,24,40,.06);
+  --bg:#f8fafc; --panel:#ffffff; --panel-rgb:255,255,255; --soft:#f1f5f9; --text:#0f172a; --muted:#64748b; --line:#e2e8f0;
+  --primary:#4f46e5; --primary-hover:#4338ca; --primary-soft:#eef2ff; --accent:#f58a5b; --accent-soft:#fff1ea;
+  --green:#10b981; --green-soft:#ecfdf5; --red:#ef4444; --red-soft:#fef2f2;
+  --amber:#f59e0b; --amber-soft:#fffbeb; --purple:#8b5cf6; --purple-soft:#f5f3ff;
+  --cyan:#06b6d4; --cyan-soft:#ecfeff;
+  --shadow:0 1px 3px rgba(15,23,42,.04), 0 10px 25px -5px rgba(15,23,42,.05);
+  --shadow-hover:0 16px 32px -6px rgba(79,70,229,.14), 0 4px 12px -2px rgba(15,23,42,.04);
 }
 [data-theme="dark"]{
-  --bg:#0d1117; --panel:#161b22; --soft:#1c2330; --text:#e6edf3; --muted:#8b98a9; --line:#262e3b;
-  --primary:#4c8dff; --primary-soft:#172640; --accent:#ff9d73; --accent-soft:#3a2418;
-  --green:#3fb950; --green-soft:#12301c; --red:#f85149; --red-soft:#3b1618;
-  --amber:#f59e0b; --amber-soft:#362810;
-  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35);
+  --bg:#090d16; --panel:#111827; --panel-rgb:17,24,39; --soft:#1a2234; --text:#f8fafc; --muted:#94a3b8; --line:#1e293b;
+  --primary:#6366f1; --primary-hover:#818cf8; --primary-soft:#1e1b4b; --accent:#ff9d73; --accent-soft:#3a2418;
+  --green:#10b981; --green-soft:#064e3b; --red:#f43f5e; --red-soft:#4c0519;
+  --amber:#f59e0b; --amber-soft:#451a03; --purple:#a78bfa; --purple-soft:#2e1f4d;
+  --cyan:#38bdf8; --cyan-soft:#082f49;
+  --shadow:0 4px 20px rgba(0,0,0,.45);
+  --shadow-hover:0 16px 36px rgba(99,102,241,.22);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{min-height:100%}
-body{font-family:'Segoe UI',Inter,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;overflow-x:hidden}
+body{
+  font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  background:var(--bg);color:var(--text);font-size:14px;
+  overflow-x:hidden;-webkit-font-smoothing:antialiased;
+}
 button{font-family:inherit;cursor:pointer}
 a{text-decoration:none;color:inherit}
 
 .app{display:grid;grid-template-columns:72px 1fr;min-height:100vh}
 
 /* Sidebar (Desktop) */
-.side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:18px 0;gap:10px;position:sticky;top:0;height:100vh;z-index:40}
-.logo{width:42px;height:42px;border-radius:12px;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px;margin-bottom:14px;flex-shrink:0}
-.nav{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--muted);border:none;background:none;position:relative;transition:.15s;flex-shrink:0}
+.side{
+  background:var(--panel);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;align-items:center;padding:20px 0;gap:10px;
+  position:sticky;top:0;height:100vh;z-index:40;
+}
+.logo{
+  width:42px;height:42px;border-radius:13px;
+  background:linear-gradient(135deg,#6366f1 0%,#3b82f6 50%,#06b6d4 100%);
+  color:#fff;display:grid;place-items:center;font-weight:800;font-size:19px;
+  box-shadow:0 4px 14px rgba(99,102,241,.35);letter-spacing:-.02em;
+  margin-bottom:14px;flex-shrink:0;transition:transform .2s;
+}
+.logo:hover{transform:scale(1.06)}
+.nav{
+  width:44px;height:44px;border-radius:12px;display:grid;place-items:center;
+  color:var(--muted);border:none;background:none;position:relative;
+  transition:all .18s cubic-bezier(0.16, 1, 0.3, 1);flex-shrink:0;
+}
 .nav:hover{background:var(--soft);color:var(--text)}
-.nav.active{background:var(--primary-soft);color:var(--primary)}
+.nav.active{
+  background:linear-gradient(135deg,var(--primary) 0%,#3b82f6 100%);
+  color:#fff;box-shadow:0 4px 14px rgba(79,70,229,.35);
+}
 .nav svg{width:22px;height:22px}
-.nav[data-tip]:hover::after{content:attr(data-tip);position:absolute;left:54px;background:#111827;color:#fff;padding:5px 10px;border-radius:6px;font-size:12px;white-space:nowrap;z-index:20}
+.nav[data-tip]:hover::after{
+  content:attr(data-tip);position:absolute;left:56px;
+  background:rgba(15,23,42,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:600;
+  white-space:nowrap;z-index:90;box-shadow:0 4px 16px rgba(0,0,0,.3);pointer-events:none;
+}
 .spacer{flex:1}
 
 /* Main Content */
-.main{padding:28px 36px;max-width:1400px;margin:0 auto;width:100%}
-.top-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:16px}
-.crumb{color:var(--muted);font-size:12.5px;margin-bottom:4px}
-.crumb b{color:var(--text);font-weight:600}
-.page-title h1{font-size:24px;font-weight:700;display:flex;align-items:center;gap:10px}
-.page-title p{color:var(--muted);font-size:13.5px;margin-top:2px}
+.main{padding:26px 32px 48px;max-width:1420px;margin:0 auto;width:100%;min-width:0}
 
-.btn{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:9px 15px;border-radius:10px;font-size:13.5px;font-weight:600;transition:.15s;display:inline-flex;align-items:center;justify-content:center;gap:6px;touch-action:manipulation}
-.btn:hover{background:var(--soft)}
-.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
-.btn.primary:hover{filter:brightness(1.08)}
-.btn.success{background:var(--green);border-color:var(--green);color:#fff}
-.btn.danger{color:var(--red);border-color:var(--red-soft);background:var(--red-soft)}
-.btn.sm{padding:6px 11px;font-size:12.5px;border-radius:8px}
+/* Glassmorphic Header Banner */
+.top-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:24px;flex-wrap:wrap;gap:16px;
+  background:rgba(var(--panel-rgb),.85);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border:1px solid var(--line);border-radius:20px;padding:20px 24px;
+  box-shadow:var(--shadow);
+}
+.crumb{
+  color:var(--muted);font-size:12px;font-weight:600;margin-bottom:6px;
+  display:flex;align-items:center;gap:6px;letter-spacing:.02em;
+}
+.crumb b{color:var(--text);font-weight:700}
+.exec-badge{
+  display:inline-flex;align-items:center;gap:6px;
+  font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+  color:var(--primary);background:var(--primary-soft);
+  padding:3px 10px;border-radius:999px;margin-bottom:6px;
+}
+.live-beacon{
+  width:7px;height:7px;border-radius:50%;background:var(--green);
+  box-shadow:0 0 0 0 rgba(16,185,129,.7);animation:pulse-beacon 2s infinite;
+}
+@keyframes pulse-beacon{
+  0%{box-shadow:0 0 0 0 rgba(16,185,129,.7)}
+  70%{box-shadow:0 0 0 6px rgba(16,185,129,0)}
+  100%{box-shadow:0 0 0 0 rgba(16,185,129,0)}
+}
+.page-title h1{
+  font-size:clamp(20px, 2.5vw, 26px);font-weight:800;letter-spacing:-.025em;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+}
+.page-title p{color:var(--muted);font-size:13.5px;margin-top:4px}
+.top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
-input,select,textarea{padding:9px 12px;border:1px solid var(--line);background:var(--panel);color:var(--text);border-radius:10px;font-size:13.5px;font-family:inherit;width:100%}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)}
+/* Buttons */
+.btn{
+  border:1px solid var(--line);background:var(--panel);color:var(--text);
+  padding:9px 15px;border-radius:11px;font-size:13px;font-weight:600;
+  transition:all .18s cubic-bezier(0.16, 1, 0.3, 1);
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  touch-action:manipulation;white-space:nowrap;
+}
+.btn:hover{background:var(--soft);border-color:var(--primary);transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn.primary{
+  background:linear-gradient(135deg,var(--primary) 0%,#3b82f6 100%);
+  border-color:transparent;color:#fff;box-shadow:0 4px 14px rgba(79,70,229,.28);
+}
+.btn.primary:hover{filter:brightness(1.08);box-shadow:0 6px 20px rgba(79,70,229,.38)}
+.btn.success{
+  background:linear-gradient(135deg,#10b981,#059669);
+  border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(16,185,129,.25);
+}
+.btn.success:hover{filter:brightness(1.06)}
+.btn.danger{color:var(--red);border-color:rgba(239,68,68,.3);background:var(--red-soft)}
+.btn.danger:hover{background:var(--red);color:#fff;border-color:transparent}
+.btn.solid-red{
+  background:linear-gradient(135deg,#ef4444,#dc2626);
+  border-color:transparent;color:#fff;box-shadow:0 4px 12px rgba(239,68,68,.25);
+}
+.btn.solid-red:hover{filter:brightness(1.08)}
+.btn.sm{padding:6px 12px;font-size:12px;border-radius:9px}
+.btn.xs{padding:4px 9px;font-size:11.5px;border-radius:8px}
+.btn:disabled{opacity:.6;cursor:not-allowed;transform:none}
 
-/* Stats Cards */
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:24px}
-.stat{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:var(--panel);box-shadow:var(--shadow)}
-.stat .l{color:var(--muted);font-size:12.5px;font-weight:500}
-.stat .v{font-size:24px;font-weight:700;color:var(--primary);margin-top:6px}
-.stat .v.good{color:var(--green)} .stat .v.bad{color:var(--red)} .stat .v.warn{color:var(--amber)}
+input,select,textarea{
+  padding:10px 13px;border:1px solid var(--line);background:var(--panel);
+  color:var(--text);border-radius:11px;font-size:13.5px;font-family:inherit;width:100%;
+  transition:all .15s ease;
+}
+input:focus,select:focus,textarea:focus{
+  outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);
+}
 
-/* Card Panel */
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:22px;margin-bottom:30px}
-.toolbar{display:flex;align-items:center;gap:12px;margin-bottom:18px;flex-wrap:wrap}
-.toolbar .grow{flex:1}
+/* 5 Modern KPI Cards */
+.kpi-grid{display:grid;grid-template-columns:repeat(5, 1fr);gap:14px;margin-bottom:22px}
+.kpi-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:18px;
+  padding:18px 20px;box-shadow:var(--shadow);cursor:pointer;
+  transition:all .22s cubic-bezier(0.16, 1, 0.3, 1);
+  display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;
+}
+.kpi-card:hover{
+  transform:translateY(-3px);border-color:rgba(79,70,229,.35);box-shadow:var(--shadow-hover);
+}
+.kpi-card.selected{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-soft), var(--shadow-hover)}
+.kpi-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:8px}
+.kpi-label{font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);display:block}
+.kpi-val{
+  font-family:'JetBrains Mono','Plus Jakarta Sans',monospace;
+  font-size:clamp(22px, 2.2vw, 28px);font-weight:800;letter-spacing:-.02em;
+  color:var(--text);margin-top:4px;font-variant-numeric:tabular-nums;
+  display:flex;align-items:baseline;gap:6px;
+}
+.kpi-val.green{color:var(--green)} .kpi-val.red{color:var(--red)} .kpi-val.amber{color:var(--amber)} .kpi-val.cyan{color:#0284c7}
+[data-theme="dark"] .kpi-val.cyan{color:#38bdf8}
+.kpi-icon{
+  width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:19px;
+  flex-shrink:0;transition:transform .2s;
+}
+.kpi-card:hover .kpi-icon{transform:scale(1.08)}
+.kpi-icon.indigo{background:var(--primary-soft);color:var(--primary)}
+.kpi-icon.amber{background:var(--amber-soft);color:var(--amber)}
+.kpi-icon.emerald{background:var(--green-soft);color:var(--green)}
+.kpi-icon.cyan{background:var(--cyan-soft);color:var(--cyan)}
+.kpi-icon.rose{background:var(--red-soft);color:var(--red)}
+.kpi-sub{font-size:11.5px;color:var(--muted);font-weight:500;display:flex;align-items:center;gap:6px}
 
-/* Filter pills */
-.pills{display:flex;gap:6px;border:1px solid var(--line);border-radius:10px;padding:3px;background:var(--soft);overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+/* Sub-View Switcher */
+.view-switcher-wrap{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin-bottom:18px;flex-wrap:wrap;
+}
+.view-tabs{
+  display:inline-flex;gap:6px;background:var(--panel);border:1px solid var(--line);
+  padding:5px;border-radius:14px;box-shadow:var(--shadow);overflow-x:auto;max-width:100%;
+  scrollbar-width:none;
+}
+.view-tabs::-webkit-scrollbar{display:none}
+.view-tab{
+  border:none;background:transparent;color:var(--muted);
+  padding:9px 18px;border-radius:10px;font-size:13px;font-weight:700;
+  display:inline-flex;align-items:center;gap:8px;white-space:nowrap;
+  transition:all .18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.view-tab:hover{color:var(--text);background:var(--soft)}
+.view-tab.active{
+  background:linear-gradient(135deg,var(--primary) 0%,#3b82f6 100%);
+  color:#fff;box-shadow:0 4px 12px rgba(79,70,229,.28);
+}
+
+.view-pane{display:none}
+.view-pane.active{display:block;animation:fade .22s cubic-bezier(0.16, 1, 0.3, 1)}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* Main Card Panel */
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:20px;
+  box-shadow:var(--shadow);padding:22px;margin-bottom:24px;min-width:0;
+}
+
+/* Filter Toolbar */
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.pills{
+  display:flex;gap:4px;border:1px solid var(--line);border-radius:12px;
+  padding:4px;background:var(--soft);overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
+}
 .pills::-webkit-scrollbar{display:none}
-.pill-btn{border:none;background:none;padding:6px 14px;font-size:12.5px;font-weight:600;color:var(--muted);border-radius:8px;cursor:pointer;transition:.15s;white-space:nowrap;flex-shrink:0}
-.pill-btn.active{background:var(--panel);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.pill-btn{
+  border:none;background:none;padding:7px 14px;font-size:12.5px;font-weight:600;
+  color:var(--muted);border-radius:9px;cursor:pointer;transition:.15s;
+  white-space:nowrap;flex-shrink:0;display:inline-flex;align-items:center;gap:6px;
+}
+.pill-btn:hover{color:var(--text)}
+.pill-btn.active{background:var(--panel);color:var(--primary);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+.pill-count{
+  background:var(--amber-soft);color:var(--amber);font-size:10.5px;font-weight:800;
+  padding:1px 7px;border-radius:999px;
+}
+.filter-select{width:auto;min-width:150px;padding:8px 12px;font-size:13px;font-weight:500}
+.search-wrap{position:relative;flex:1;min-width:210px}
+.search-wrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--muted);pointer-events:none}
+.search-wrap input{padding-left:36px;padding-top:8px;padding-bottom:8px;font-size:13px}
+.month-wrap{display:inline-flex;align-items:center;gap:6px}
+.month-wrap input{width:148px;padding:7px 10px;font-size:13px}
+
+/* Bulk Action Bar */
+.bulk-bar{
+  display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  background:var(--primary-soft);border:1px solid rgba(79,70,229,.25);
+  border-radius:14px;padding:10px 16px;margin-bottom:14px;animation:fade .18s ease;
+}
+.bulk-bar.show{display:flex}
+.bulk-info{font-weight:700;font-size:13px;color:var(--primary);display:flex;align-items:center;gap:8px}
+.bulk-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
 /* Table */
-.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:14px;border:1px solid var(--line)}
 table{width:100%;border-collapse:collapse;font-size:13.5px;text-align:left}
-th{padding:12px 14px;background:var(--soft);color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;font-weight:600;border-bottom:1px solid var(--line);white-space:nowrap}
-td{padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:middle;white-space:nowrap}
-tr:hover td{background:var(--soft)}
+th{
+  padding:13px 14px;background:var(--soft);color:var(--muted);
+  font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;
+  font-weight:700;border-bottom:1px solid var(--line);white-space:nowrap;
+}
+td{padding:14px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr.leave-row{transition:background .15s}
+tr.leave-row:hover td{background:rgba(79,70,229,.025)}
+[data-theme="dark"] tr.leave-row:hover td{background:rgba(255,255,255,.025)}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--primary);cursor:pointer;padding:0}
 
 /* Avatar */
-.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;font-size:13px;flex-shrink:0;overflow:hidden}
-.emp-meta{display:flex;align-items:center;gap:10px}
-.emp-meta .n{font-weight:600;font-size:14px}
-.emp-meta .c{color:var(--muted);font-size:12px}
+.avatar{
+  width:38px;height:38px;border-radius:50%;display:grid;place-items:center;
+  font-weight:800;color:#fff;font-size:14px;flex-shrink:0;overflow:hidden;
+  box-shadow:0 2px 8px rgba(0,0,0,.14);border:2px solid var(--panel);
+}
+.avatar.lg{width:54px;height:54px;font-size:20px}
+.emp-meta{display:flex;align-items:center;gap:11px;cursor:pointer}
+.emp-meta .n{font-weight:700;font-size:14px;color:var(--text)}
+.emp-meta .c{color:var(--muted);font-size:12px;margin-top:1px}
 
 /* Badges */
-.badge{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:600}
-.badge.pending{background:var(--amber-soft);color:var(--amber)}
-.badge.approved{background:var(--green-soft);color:var(--green)}
-.badge.rejected{background:var(--red-soft);color:var(--red)}
-.badge.type{background:var(--primary-soft);color:var(--primary)}
+.badge{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 10px;
+  border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;
+}
+.badge.pending{background:var(--amber-soft);color:var(--amber);border:1px solid rgba(245,158,11,.28)}
+.badge.approved{background:var(--green-soft);color:var(--green);border:1px solid rgba(16,185,129,.28)}
+.badge.rejected{background:var(--red-soft);color:var(--red);border:1px solid rgba(239,68,68,.28)}
+.badge.type{background:var(--primary-soft);color:var(--primary);border:1px solid rgba(79,70,229,.2)}
+.badge.sick{background:var(--purple-soft);color:var(--purple);border:1px solid rgba(139,92,246,.22)}
+.badge.unpaid{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+.days-chip{
+  display:inline-block;background:var(--soft);color:var(--text);
+  font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:700;
+  padding:2px 8px;border-radius:7px;margin-top:4px;border:1px solid var(--line);
+}
+.reason-cell{max-width:250px;white-space:normal;word-break:break-word;line-height:1.4;color:var(--text)}
 
 /* Actions */
-.action-btns{display:flex;gap:6px;align-items:center}
-.btn-approve{background:var(--green);border-color:var(--green);color:#fff}
-.btn-approve:hover{filter:brightness(1.08)}
-.btn-reject{background:var(--red);border-color:var(--red);color:#fff}
-.btn-reject:hover{filter:brightness(1.08)}
+.action-btns{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
 
-/* Modal */
-.overlay{position:fixed;inset:0;background:rgba(10,15,25,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:100;backdrop-filter:blur(3px)}
+/* Mobile Card List (shown on <= 768px) */
+.mobile-cards{display:none;flex-direction:column;gap:12px}
+.m-leave-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  padding:15px;box-shadow:var(--shadow);transition:all .15s;
+}
+.m-leave-card:active{transform:scale(.99)}
+.m-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:10px}
+.m-card-dates{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  background:var(--soft);padding:10px 12px;border-radius:12px;margin:10px 0;font-size:12.5px;
+}
+.m-card-reason{font-size:13px;color:var(--muted);line-height:1.45;margin-bottom:12px;word-break:break-word}
+.m-card-actions{display:flex;gap:8px;flex-wrap:wrap}
+.m-card-actions .btn{flex:1;min-height:40px}
+
+/* Calendar & Who's Away View */
+.cal-layout{display:grid;grid-template-columns:1.65fr 1fr;gap:20px;align-items:start}
+.cal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:10px;flex-wrap:wrap}
+.cal-title{font-size:18px;font-weight:800;letter-spacing:-.02em}
+.cal-grid{display:grid;grid-template-columns:repeat(7, 1fr);gap:6px}
+.cal-dow{
+  text-align:center;font-size:11px;font-weight:700;text-transform:uppercase;
+  color:var(--muted);padding:6px 0;letter-spacing:.05em;
+}
+.cal-cell{
+  min-height:86px;border:1px solid var(--line);border-radius:12px;padding:6px;
+  background:var(--panel);display:flex;flex-direction:column;gap:4px;
+  cursor:pointer;transition:all .15s;position:relative;overflow:hidden;
+}
+.cal-cell:hover{border-color:var(--primary);background:var(--soft)}
+.cal-cell.empty{background:transparent;border-color:transparent;cursor:default}
+.cal-cell.today{border-color:var(--primary);background:var(--primary-soft)}
+.cal-cell.selected{box-shadow:0 0 0 2px var(--primary)}
+.cal-day-num{font-size:12px;font-weight:700;color:var(--muted);display:flex;justify-content:space-between;align-items:center}
+.cal-cell.today .cal-day-num{color:var(--primary)}
+.cal-ev{
+  font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.cal-ev.approved{background:var(--green-soft);color:var(--green)}
+.cal-ev.pending{background:var(--amber-soft);color:var(--amber)}
+.cal-dots{display:none;gap:3px;flex-wrap:wrap;margin-top:2px}
+.cal-dot{width:6px;height:6px;border-radius:50%}
+.cal-dot.approved{background:var(--green)}
+.cal-dot.pending{background:var(--amber)}
+
+.away-item{
+  display:flex;align-items:center;gap:12px;padding:12px;
+  border:1px solid var(--line);border-radius:14px;background:var(--soft);margin-bottom:10px;
+}
+.away-item:last-child{margin-bottom:0}
+
+/* Analytics Breakdown Bars */
+.analytics-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.bar-row{display:grid;grid-template-columns:135px 1fr 78px;align-items:center;gap:12px;margin-bottom:12px;font-size:13px;font-weight:600}
+.bar-track{height:9px;background:var(--soft);border-radius:999px;overflow:hidden}
+.bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--primary),#38bdf8);transition:width .6s cubic-bezier(0.16, 1, 0.3, 1)}
+
+/* Empty State & Skeleton */
+.empty-state{text-align:center;padding:42px 20px;color:var(--muted)}
+.empty-icon{
+  width:56px;height:56px;border-radius:18px;background:var(--soft);border:1px solid var(--line);
+  display:grid;place-items:center;font-size:26px;margin:0 auto 12px;
+}
+.skeleton{
+  height:56px;border-radius:12px;margin-bottom:8px;
+  background:linear-gradient(90deg,var(--soft) 25%,var(--line) 50%,var(--soft) 75%);
+  background-size:200% 100%;animation:shimmer 1.2s infinite;
+}
+@keyframes shimmer{to{background-position:-200% 0}}
+
+/* Modals */
+.overlay{
+  position:fixed;inset:0;background:rgba(10,15,25,.65);display:none;
+  align-items:center;justify-content:center;padding:16px;z-index:110;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+}
 .overlay.open{display:flex}
-.modal{background:var(--panel);width:100%;max-width:520px;max-height:92vh;overflow-y:auto;border-radius:18px;box-shadow:0 25px 60px rgba(0,0,0,.35);animation:pop .2s}
+.modal{
+  background:var(--panel);width:100%;max-width:560px;max-height:92vh;overflow-y:auto;
+  border-radius:20px;border:1px solid var(--line);box-shadow:0 25px 60px rgba(0,0,0,.38);
+  animation:pop .2s cubic-bezier(0.16, 1, 0.3, 1);
+}
 @keyframes pop{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
-.m-head{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--line)}
-.m-head h3{font-size:18px;font-weight:600}
-.x{border:none;background:var(--soft);width:32px;height:32px;border-radius:50%;font-size:18px;color:var(--text);cursor:pointer}
-.m-body{padding:20px 22px}
-.field{margin-bottom:14px}
-.field label{display:block;font-size:12.5px;font-weight:600;margin-bottom:5px;color:var(--muted)}
+.m-head{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--line)}
+.m-head h3{font-size:18px;font-weight:800;letter-spacing:-.01em}
+.x{border:none;background:var(--soft);width:34px;height:34px;border-radius:50%;font-size:18px;color:var(--text);cursor:pointer;display:grid;place-items:center}
+.x:hover{background:var(--line)}
+.m-body{padding:22px 24px}
+.field{margin-bottom:15px}
+.field label{display:block;font-size:12px;font-weight:700;margin-bottom:6px;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
 .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.m-foot{display:flex;justify-content:flex-end;gap:10px;padding:14px 22px;border-top:1px solid var(--line)}
-.err{color:var(--red);font-size:12px;margin-top:3px}
+.m-foot{display:flex;justify-content:flex-end;gap:10px;padding:16px 24px;border-top:1px solid var(--line);background:var(--soft)}
+.err{color:var(--red);font-size:12px;margin-top:4px;font-weight:500}
 
-#toast{position:fixed;right:22px;bottom:22px;padding:12px 18px;border-radius:12px;color:#fff;font-size:13.5px;opacity:0;transform:translateY(10px);transition:.25s;z-index:200;pointer-events:none}
+/* Balance Preview & Overlap Warning inside Modals */
+.balance-preview{
+  background:var(--soft);border:1px solid var(--line);border-radius:14px;
+  padding:12px 14px;margin-bottom:15px;display:none;animation:fade .18s ease;
+}
+.balance-preview.show{display:block}
+.bal-grid{display:grid;grid-template-columns:repeat(4, 1fr);gap:8px;margin-top:8px}
+.bal-pill{
+  background:var(--panel);border:1px solid var(--line);border-radius:10px;
+  padding:8px;text-align:center;
+}
+.bal-pill span{display:block;font-size:10.5px;color:var(--muted);font-weight:600}
+.bal-pill b{font-family:'JetBrains Mono',monospace;font-size:14px;color:var(--text)}
+.overlap-alert{
+  background:var(--amber-soft);border:1px solid rgba(245,158,11,.35);
+  border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:12.5px;
+  color:var(--text);display:none;line-height:1.45;
+}
+.overlap-alert.show{display:block;animation:fade .18s ease}
+.quick-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.quick-chip{
+  border:1px solid var(--line);background:var(--soft);color:var(--muted);
+  padding:5px 10px;border-radius:999px;font-size:11.5px;font-weight:600;transition:.15s;
+}
+.quick-chip:hover{border-color:var(--primary);color:var(--primary);background:var(--primary-soft)}
+
+#toast{
+  position:fixed;right:22px;bottom:22px;padding:12px 20px;border-radius:12px;
+  color:#fff;font-size:13.5px;font-weight:600;opacity:0;transform:translateY(10px);
+  transition:.25s cubic-bezier(0.16, 1, 0.3, 1);z-index:220;pointer-events:none;
+  box-shadow:0 8px 24px rgba(0,0,0,.22);
+}
 #toast.show{opacity:1;transform:none}
-#toast.ok{background:#16a34a} #toast.bad{background:#dc2626}
+#toast.ok{background:linear-gradient(135deg,#10b981,#059669)}
+#toast.bad{background:linear-gradient(135deg,#ef4444,#dc2626)}
 
-/* ==================== MOBILE RESPONSIVE ==================== */
+/* ==================== RESPONSIVE BREAKPOINTS ==================== */
+@media(max-width:1280px){
+  .kpi-grid{grid-template-columns:repeat(3, 1fr)}
+  .cal-layout{grid-template-columns:1fr}
+}
+
+@media(max-width:960px){
+  .analytics-grid{grid-template-columns:1fr}
+  .main{padding:20px 18px 40px}
+}
+
 @media(max-width:860px){
   .app{display:block;min-height:100vh}
-
-  /* Sticky Top Horizontal Navigation on Mobile */
   .side{
-    flex-direction:row;
-    height:56px;
-    width:100%;
-    padding:0 10px;
-    justify-content:flex-start;
-    align-items:center;
-    position:sticky;
-    top:0;
-    z-index:50;
-    border-right:none;
-    border-bottom:1px solid var(--line);
-    background:var(--panel);
-    gap:6px;
-    overflow-x:auto;
-    overflow-y:hidden;
-    -webkit-overflow-scrolling:touch;
-    scrollbar-width:none;
-    box-sizing:border-box;
-    white-space:nowrap;
+    flex-direction:row;height:58px;width:100%;padding:0 12px;
+    justify-content:flex-start;align-items:center;position:sticky;top:0;z-index:50;
+    border-right:none;border-bottom:1px solid var(--line);
+    background:rgba(var(--panel-rgb),.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    gap:8px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none;white-space:nowrap;
   }
   .side::-webkit-scrollbar{display:none}
-  .side .logo, .side .nav, .side button{flex-shrink:0}
+  .side .logo,.side .nav,.side button{flex-shrink:0}
   .side .spacer{display:none}
-  .logo{margin:0 6px 0 0;width:34px;height:34px;font-size:16px;border-radius:10px}
-  .nav{width:38px;height:38px;border-radius:10px}
-  .nav svg{width:19px;height:19px}
+  .logo{margin:0 6px 0 0;width:36px;height:36px;font-size:17px;border-radius:10px}
+  .nav{width:40px;height:40px;border-radius:10px}
+  .nav svg{width:20px;height:20px}
   .nav[data-tip]:hover::after{display:none}
 
-  /* Content area on Mobile */
-  .main{padding:14px 12px 40px}
-  .top-bar{flex-direction:column;align-items:stretch;gap:12px;margin-bottom:16px}
-  .top-bar .btn{width:100%;padding:10px}
-  .page-title h1{font-size:20px}
-  .page-title p{font-size:12.5px}
-
-  /* Stats grid on Mobile */
-  .stats{grid-template-columns:repeat(2, 1fr);gap:10px;margin-bottom:16px}
-  .stat{padding:12px 14px}
-  .stat .l{font-size:11px}
-  .stat .v{font-size:20px;margin-top:4px}
-
-  /* Card and Toolbar on Mobile */
-  .card{padding:12px;border-radius:12px;margin-bottom:18px;min-width:0;max-width:100%}
+  .main{padding:16px 14px 48px}
+  .top-bar{padding:16px 18px;border-radius:16px;flex-direction:column;align-items:stretch}
+  .top-actions{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .top-actions .btn.primary{grid-column:1 / -1}
+  .kpi-grid{grid-template-columns:repeat(2, 1fr);gap:10px}
+  .card{padding:16px;border-radius:16px}
   .toolbar{flex-direction:column;align-items:stretch;gap:8px}
-  .toolbar select, .toolbar input{width:100% !important;max-width:none !important}
-  .toolbar .grow{display:none}
+  .pills{width:100%}
+  .filter-select,.search-wrap,.month-wrap,.month-wrap input{width:100%;min-width:0}
+}
 
-  /* Modal Mobile */
-  .grid-2{grid-template-columns:1fr;gap:12px}
-  .modal{border-radius:14px;max-height:94vh;width:100%}
-  .m-body{padding:16px 14px}
-  .m-foot{padding:12px 14px;flex-direction:column-reverse;gap:8px}
-  .m-foot .btn{width:100%;justify-content:center}
-
-  /* Table styling on mobile */
-  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;width:100%}
-  th, td{padding:10px 10px;font-size:12px}
-  .action-btns .btn{padding:5px 8px;font-size:11.5px}
+@media(max-width:768px){
+  .desktop-table-wrap{display:none}
+  .mobile-cards{display:flex}
+  .cal-cell{min-height:56px;padding:4px}
+  .cal-ev{display:none}
+  .cal-dots{display:flex}
 }
 
 @media(max-width:480px){
-  .stats{grid-template-columns:repeat(2, 1fr);gap:8px}
-  .stat{padding:10px 12px}
-  .stat .v{font-size:18px}
-  .page-title h1{font-size:18px}
-  .page-title p{font-size:12px}
+  .kpi-grid{grid-template-columns:1fr;gap:10px}
+  .grid-2,.bal-grid{grid-template-columns:1fr 1fr}
+  .bar-row{grid-template-columns:1fr;gap:6px}
+  .overlay{padding:10px}
+  .modal{border-radius:16px;max-height:95vh}
+  .m-head{padding:15px 16px}
+  .m-body{padding:16px}
+  .m-foot{padding:12px 16px;flex-direction:column-reverse;gap:8px}
+  .m-foot .btn{width:100%}
+  #toast{left:14px;right:14px;bottom:16px;text-align:center}
 }
 </style>
 </head>
@@ -217,6 +513,9 @@ tr:hover td{background:var(--soft)}
     <a class="nav" data-tip="Employee Report" href="/report" aria-label="Report">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>
     </a>
+    <a class="nav" data-tip="Team Hub (Chat, Kudos & Meetings)" href="/engage" aria-label="Team Hub">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    </a>
     <a class="nav" data-tip="Employee Portal" href="/portal" aria-label="Portal">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
     </a>
@@ -230,62 +529,237 @@ tr:hover td{background:var(--soft)}
   </aside>
 
   <main class="main">
+    <!-- Top Header -->
     <div class="top-bar">
       <div>
         <div class="crumb">HR Management &nbsp;›&nbsp; <b>Leave Management</b></div>
+        <div class="exec-badge">
+          <span class="live-beacon"></span>
+          <span>Workforce Time-Off Operations</span>
+        </div>
         <div class="page-title">
-          <h1>Leave Management & Approvals</h1>
-          <p>Review leave request, approve or reject applications, and track team leaves.</p>
+          <h1>Leave Management &amp; Approvals</h1>
+          <p>Review requests with live balance checks, spot team overlaps, and track company-wide absences.</p>
         </div>
       </div>
-      <div>
+      <div class="top-actions">
+        <button class="btn sm" id="exportCsvBtn" title="Export filtered leaves to CSV">📄 CSV</button>
+        <button class="btn sm" id="exportExcelBtn" title="Export filtered leaves to Excel">📊 Excel</button>
+        <button class="btn sm" id="exportPdfBtn" title="Export filtered leaves to PDF">📑 PDF</button>
         <button class="btn primary" id="openApplyModal">+ Apply for Leave</button>
       </div>
     </div>
 
-    <!-- Summary Stats -->
-    <div class="stats">
-      <div class="stat"><div class="l">Total Applications</div><div class="v" id="sTotal">0</div></div>
-      <div class="stat"><div class="l">Pending Approvals</div><div class="v warn" id="sPending">0</div></div>
-      <div class="stat"><div class="l">Approved Leaves</div><div class="v good" id="sApproved">0</div></div>
-      <div class="stat"><div class="l">Rejected Requests</div><div class="v bad" id="sRejected">0</div></div>
-    </div>
-
-    <div class="card">
-      <div class="toolbar">
-        <div class="pills">
-          <button class="pill-btn active" data-status="">All</button>
-          <button class="pill-btn" data-status="Pending">Pending</button>
-          <button class="pill-btn" data-status="Approved">Approved</button>
-          <button class="pill-btn" data-status="Rejected">Rejected</button>
+    <!-- 5 Executive KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card" onclick="quickFilterStatus('')">
+        <div class="kpi-top">
+          <div>
+            <span class="kpi-label">Total Applications</span>
+            <div class="kpi-val" id="sTotal">0</div>
+          </div>
+          <div class="kpi-icon indigo">📋</div>
         </div>
-        <select id="deptFilter">
-          <option value="">All Departments</option>
-          <option>IT</option><option>HR</option><option>Finance</option><option>Sales</option><option>Marketing</option><option>Operations</option>
-        </select>
-        <div class="grow"></div>
-        <input id="searchEmp" placeholder="Search employee..." />
+        <div class="kpi-sub" id="sTotalSub">All recorded requests</div>
       </div>
 
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>#</th>
-              <th>Employee</th>
-              <th>Leave Type</th>
-              <th>Dates & Duration</th>
-              <th>Reason</th>
-              <th>Status</th>
-              <th>Actions / Remarks</th>
-            </tr>
-          </thead>
-          <tbody id="leaveRows">
-            <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--muted)">Loading leave requests...</td></tr>
-          </tbody>
-        </table>
+      <div class="kpi-card" onclick="quickFilterStatus('Pending')">
+        <div class="kpi-top">
+          <div>
+            <span class="kpi-label">Pending Approvals</span>
+            <div class="kpi-val amber" id="sPending">0</div>
+          </div>
+          <div class="kpi-icon amber">⏳</div>
+        </div>
+        <div class="kpi-sub" id="sPendingSub">Awaiting HR action</div>
+      </div>
+
+      <div class="kpi-card" onclick="quickFilterStatus('Approved')">
+        <div class="kpi-top">
+          <div>
+            <span class="kpi-label">Approved Leaves</span>
+            <div class="kpi-val green" id="sApproved">0</div>
+          </div>
+          <div class="kpi-icon emerald">✅</div>
+        </div>
+        <div class="kpi-sub" id="sApprovedDaysSub">0 total approved days</div>
+      </div>
+
+      <div class="kpi-card" onclick="switchSubView('calendar')">
+        <div class="kpi-top">
+          <div>
+            <span class="kpi-label">On Leave Today</span>
+            <div class="kpi-val cyan" id="sTodayAway">0</div>
+          </div>
+          <div class="kpi-icon cyan">🌴</div>
+        </div>
+        <div class="kpi-sub">Click to view team calendar ›</div>
+      </div>
+
+      <div class="kpi-card" onclick="quickFilterStatus('Rejected')">
+        <div class="kpi-top">
+          <div>
+            <span class="kpi-label">Rejected Requests</span>
+            <div class="kpi-val red" id="sRejected">0</div>
+          </div>
+          <div class="kpi-icon rose">✕</div>
+        </div>
+        <div class="kpi-sub" id="sRejectedSub">Declined requests</div>
       </div>
     </div>
+
+    <!-- View Switcher -->
+    <div class="view-switcher-wrap">
+      <div class="view-tabs" role="tablist">
+        <button class="view-tab active" data-view="applications">📋 Leave Applications</button>
+        <button class="view-tab" data-view="calendar">📅 Team Calendar &amp; Who's Away</button>
+        <button class="view-tab" data-view="analytics">📊 Leave Analytics</button>
+      </div>
+      <div style="font-size:12.5px;color:var(--muted)" id="showingCountText">Showing 0 applications</div>
+    </div>
+
+    <!-- ==================== VIEW 1: LEAVE APPLICATIONS ==================== -->
+    <section class="view-pane active" id="view_applications">
+      <div class="card">
+        <div class="toolbar">
+          <div class="pills">
+            <button class="pill-btn active" data-status="">All</button>
+            <button class="pill-btn" data-status="Pending">Pending <span class="pill-count" id="pillPendingCnt" style="display:none">0</span></button>
+            <button class="pill-btn" data-status="Approved">Approved</button>
+            <button class="pill-btn" data-status="Rejected">Rejected</button>
+          </div>
+
+          <select id="typeFilter" class="filter-select">
+            <option value="">All Leave Types</option>
+            <option value="Casual Leave">Casual Leave</option>
+            <option value="Sick Leave">Sick Leave</option>
+            <option value="Paid Leave">Paid Leave</option>
+            <option value="Paid / Privilege Leave">Paid / Privilege Leave</option>
+            <option value="Maternity / Paternity Leave">Maternity / Paternity Leave</option>
+            <option value="Unpaid Leave">Unpaid Leave</option>
+          </select>
+
+          <select id="deptFilter" class="filter-select">
+            <option value="">All Departments</option>
+            <option>IT</option><option>HR</option><option>Finance</option><option>Sales</option><option>Marketing</option><option>Operations</option>
+          </select>
+
+          <div class="month-wrap">
+            <input type="month" id="monthFilter" title="Filter by month" />
+            <button class="btn sm" id="clearMonthBtn" title="Clear month filter" style="display:none">✕</button>
+          </div>
+
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <input id="searchEmp" placeholder="Search name, ID, or reason..." autocomplete="off" />
+          </div>
+        </div>
+
+        <!-- Bulk Action Bar -->
+        <div class="bulk-bar" id="bulkBar">
+          <div class="bulk-info">
+            <span id="bulkCountLabel">0 selected</span>
+          </div>
+          <div class="bulk-actions">
+            <button class="btn sm success" onclick="openDecisionModal('bulk', 'Approved')">✓ Bulk Approve</button>
+            <button class="btn sm solid-red" onclick="openDecisionModal('bulk', 'Rejected')">✕ Bulk Reject</button>
+            <button class="btn sm" onclick="clearSelection()">Clear</button>
+          </div>
+        </div>
+
+        <!-- Desktop Table -->
+        <div class="table-wrap desktop-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:36px"><input type="checkbox" id="selAll" title="Select all visible" /></th>
+                <th>Employee</th>
+                <th>Leave Type</th>
+                <th>Dates &amp; Duration</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>Actions / Remarks</th>
+              </tr>
+            </thead>
+            <tbody id="leaveRows">
+              <tr><td colspan="7" style="padding:20px"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Mobile Cards Container -->
+        <div class="mobile-cards" id="mobileLeaveCards">
+          <div class="skeleton"></div>
+          <div class="skeleton"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: TEAM CALENDAR & WHO'S AWAY ==================== -->
+    <section class="view-pane" id="view_calendar">
+      <div class="cal-layout">
+        <div class="card" style="margin-bottom:0">
+          <div class="cal-header">
+            <div>
+              <h2 class="cal-title" id="calMonthTitle">Loading...</h2>
+              <div style="font-size:12px;color:var(--muted);margin-top:2px">Tap any day to inspect scheduled absences &amp; pending requests</div>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <button class="btn sm" onclick="shiftCalMonth(-1)">‹ Prev</button>
+              <button class="btn sm" onclick="resetCalMonth()">Today</button>
+              <button class="btn sm" onclick="shiftCalMonth(1)">Next ›</button>
+            </div>
+          </div>
+
+          <div class="cal-grid" style="margin-bottom:6px">
+            <div class="cal-dow">Sun</div><div class="cal-dow">Mon</div><div class="cal-dow">Tue</div>
+            <div class="cal-dow">Wed</div><div class="cal-dow">Thu</div><div class="cal-dow">Fri</div><div class="cal-dow">Sat</div>
+          </div>
+          <div class="cal-grid" id="calDaysGrid"></div>
+
+          <!-- Selected Day Breakdown (helpful on mobile & desktop) -->
+          <div id="calSelectedDayBox" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--line);display:none"></div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:20px">
+          <div class="card" style="margin-bottom:0">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+              <h3 style="font-size:16px;font-weight:800">🌴 On Leave Today</h3>
+              <span class="badge type" id="todayAwayBadge">0 Away</span>
+            </div>
+            <div id="todayAwayList">
+              <div style="color:var(--muted);font-size:13px">Loading...</div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom:0">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+              <h3 style="font-size:16px;font-weight:800">🗓️ Upcoming &amp; Active This Month</h3>
+            </div>
+            <div id="monthAgendaList" style="max-height:360px;overflow-y:auto">
+              <div style="color:var(--muted);font-size:13px">Loading schedule...</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: LEAVE ANALYTICS ==================== -->
+    <section class="view-pane" id="view_analytics">
+      <div class="analytics-grid">
+        <div class="card" style="margin-bottom:0">
+          <h3 style="font-size:16px;font-weight:800;margin-bottom:6px">🏷️ Leave Distribution by Type</h3>
+          <p style="font-size:12.5px;color:var(--muted);margin-bottom:18px">Approved leave days &amp; total applications across leave categories</p>
+          <div id="typeAnalyticsBars">Loading analytics...</div>
+        </div>
+
+        <div class="card" style="margin-bottom:0">
+          <h3 style="font-size:16px;font-weight:800;margin-bottom:6px">🏢 Department Leave Utilization</h3>
+          <p style="font-size:12.5px;color:var(--muted);margin-bottom:18px">Approved leave days taken per department</p>
+          <div id="deptAnalyticsBars">Loading analytics...</div>
+        </div>
+      </div>
+    </section>
   </main>
 </div>
 
@@ -293,8 +767,8 @@ tr:hover td{background:var(--soft)}
 <div class="overlay" id="applyModal">
   <div class="modal">
     <div class="m-head">
-      <h3>Apply for Leave</h3>
-      <button class="x" id="closeModal">×</button>
+      <h3>🏖️ Apply / Log Employee Leave</h3>
+      <button class="x" id="closeModal" aria-label="Close">×</button>
     </div>
     <form id="leaveForm">
       <div class="m-body">
@@ -306,14 +780,41 @@ tr:hover td{background:var(--soft)}
           <div class="err" id="err_emp"></div>
         </div>
 
-        <div class="field">
-          <label>Leave Type *</label>
-          <select id="l_type" required>
-            <option value="Casual Leave">Casual Leave</option>
-            <option value="Sick Leave">Sick Leave</option>
-            <option value="Paid Leave">Paid Leave</option>
-            <option value="Unpaid Leave">Unpaid Leave</option>
-          </select>
+        <!-- Live Employee Leave Balance Preview -->
+        <div class="balance-preview" id="applyBalanceBox">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:12px;font-weight:700;color:var(--text)">Live Yearly Leave Balance</span>
+            <span style="font-size:11.5px;color:var(--muted)" id="applyBalPendingNote">0 days pending</span>
+          </div>
+          <div class="bal-grid">
+            <div class="bal-pill"><span>Remaining</span><b id="bal_rem" style="color:var(--primary)">-</b></div>
+            <div class="bal-pill"><span>Casual</span><b id="bal_cl">-</b></div>
+            <div class="bal-pill"><span>Sick</span><b id="bal_sl" style="color:var(--green)">-</b></div>
+            <div class="bal-pill"><span>Paid</span><b id="bal_pl" style="color:var(--amber)">-</b></div>
+          </div>
+        </div>
+
+        <!-- Team Overlap Alert -->
+        <div class="overlap-alert" id="applyOverlapAlert"></div>
+
+        <div class="grid-2">
+          <div class="field">
+            <label>Leave Type *</label>
+            <select id="l_type" required>
+              <option value="Casual Leave">Casual Leave</option>
+              <option value="Sick Leave">Sick Leave</option>
+              <option value="Paid Leave">Paid Leave</option>
+              <option value="Maternity / Paternity Leave">Maternity / Paternity Leave</option>
+              <option value="Unpaid Leave">Unpaid Leave</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Approval Status</label>
+            <select id="l_initial_status">
+              <option value="Pending">Pending Review</option>
+              <option value="Approved">Pre-Approved (HR Entry)</option>
+            </select>
+          </div>
         </div>
 
         <div class="grid-2">
@@ -330,106 +831,315 @@ tr:hover td{background:var(--soft)}
         </div>
 
         <div class="field">
+          <div style="display:flex;justify-content:space-between;align-items:center;background:var(--soft);padding:10px 14px;border-radius:11px;border:1px solid var(--line)">
+            <span style="font-size:12.5px;font-weight:700;color:var(--muted)">Calculated Duration</span>
+            <b id="l_duration_badge" style="font-family:'JetBrains Mono',monospace;color:var(--primary)">1 day</b>
+          </div>
+        </div>
+
+        <div class="field">
           <label>Reason *</label>
-          <textarea id="l_reason" rows="3" placeholder="Reason for leave application..." required></textarea>
+          <textarea id="l_reason" rows="3" placeholder="Provide reason for leave application..." required></textarea>
           <div class="err" id="err_reason"></div>
         </div>
       </div>
       <div class="m-foot">
         <button type="button" class="btn" id="cancelModal">Cancel</button>
-        <button type="submit" class="btn primary" id="submitLeaveBtn">Submit Leave</button>
+        <button type="submit" class="btn primary" id="submitLeaveBtn">Submit Leave Request</button>
       </div>
     </form>
   </div>
 </div>
 
+<!-- Modal: Leave Details & Smart Inspection -->
+<div class="overlay" id="detailModal">
+  <div class="modal" style="max-width:580px">
+    <div class="m-head">
+      <h3>Leave Request Details</h3>
+      <button class="x" onclick="closeDetailModal()" aria-label="Close">×</button>
+    </div>
+    <div class="m-body" id="detailModalBody">Loading...</div>
+    <div class="m-foot" id="detailModalFoot">
+      <button type="button" class="btn" onclick="closeDetailModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal: Approve / Reject with Remark (Replaces prompt()) -->
+<div class="overlay" id="decisionModal">
+  <div class="modal" style="max-width:460px">
+    <div class="m-head">
+      <h3 id="decTitle">Update Leave Status</h3>
+      <button class="x" onclick="closeDecisionModal()" aria-label="Close">×</button>
+    </div>
+    <form id="decisionForm">
+      <div class="m-body">
+        <p id="decDesc" style="font-size:13.5px;color:var(--muted);margin-bottom:14px;line-height:1.5"></p>
+        <div class="field">
+          <label>Quick Remark Templates</label>
+          <div class="quick-chips" id="quickRemarkChips"></div>
+          <label style="margin-top:8px">HR / Manager Remark (Optional)</label>
+          <textarea id="decRemarkInput" rows="3" placeholder="Add a note for the employee (visible in their portal)..."></textarea>
+        </div>
+      </div>
+      <div class="m-foot">
+        <button type="button" class="btn" onclick="closeDecisionModal()">Cancel</button>
+        <button type="submit" class="btn" id="decSubmitBtn">Confirm</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: Confirm Delete (Replaces confirm()) -->
+<div class="overlay" id="deleteModal">
+  <div class="modal" style="max-width:390px;text-align:center">
+    <div class="m-body" style="padding:28px 24px 18px">
+      <div style="width:54px;height:54px;border-radius:50%;background:var(--red-soft);color:var(--red);display:grid;place-items:center;font-size:24px;margin:0 auto 14px">🗑️</div>
+      <h3 style="font-size:18px;font-weight:800;margin-bottom:8px">Delete Leave Record?</h3>
+      <p id="deleteDesc" style="color:var(--muted);font-size:13.5px;line-height:1.5">This action permanently removes this leave record and cannot be undone.</p>
+    </div>
+    <div class="m-foot" style="justify-content:center;background:none;border-top:none;padding:0 24px 24px">
+      <button type="button" class="btn" onclick="closeDeleteModal()">Cancel</button>
+      <button type="button" class="btn solid-red" id="confirmDeleteBtn">Yes, Delete</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <script src="/js/common.js"></script>
 <script>
-const COLORS = ['#2563eb','#7c3aed','#db2777','#ea580c','#059669','#0891b2','#ca8a04','#4f46e5','#dc2626','#0d9488'];
-const initials = n => (n||'').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
-const colorFor = s => { let h = 0; for (const c of (s||'')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
+const COLORS = ['#4f46e5','#7c3aed','#db2777','#ea580c','#059669','#0891b2','#ca8a04','#2563eb','#dc2626','#0d9488'];
+const initials = n => ((n || '').trim().charAt(0) || 'U').toUpperCase();
+const colorFor = s => { let h = 0; for (const c of (s || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return COLORS[h % COLORS.length]; };
 
-function renderAvatar(e) {
-  if (e.avatar) {
-    return `<div class="avatar" style="background:#e5e7eb"><img src="${escapeHtml(e.avatar)}" alt="" style="width:100%;height:100%;object-fit:cover;" onerror="this.parentElement.outerHTML='<div class=\\'avatar\\' style=\\'background:${colorFor(e.full_name)}\\'>${escapeHtml(initials(e.full_name))}</div>'"/></div>`;
+async function leaveApi(url, opts = {}) {
+  const token = localStorage.getItem('auth_token');
+  const headers = { ...(opts.headers || {}) };
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  if (opts.body && typeof opts.body === 'object') {
+    headers['Content-Type'] = 'application/json';
   }
-  return `<div class="avatar" style="background:${colorFor(e.full_name)}">${escapeHtml(initials(e.full_name))}</div>`;
+  const cfg = { credentials: 'same-origin', ...opts, headers };
+  if (opts.body && typeof opts.body === 'object') cfg.body = JSON.stringify(opts.body);
+  const res = await fetch(url, cfg);
+  if (res.status === 401) {
+    localStorage.removeItem('auth_token');
+    window.location.href = '/login';
+    throw new Error('Session expired.');
+  }
+  let data = {};
+  try { data = await res.json(); } catch (_) {}
+  if (!res.ok) {
+    const err = new Error(data.message || 'Request failed.');
+    err.errors = data.errors || null;
+    throw err;
+  }
+  return data;
+}
+
+function renderAvatar(e, lg = false) {
+  const cls = lg ? 'avatar lg' : 'avatar';
+  const name = e.full_name || 'User';
+  if (e.avatar) {
+    return `<div class="${cls}" style="background:#e5e7eb"><img src="${escapeHtml(e.avatar)}" alt="${escapeHtml(name)}" style="width:100%;height:100%;object-fit:cover;" onerror="this.parentElement.outerHTML='<div class=\\'${cls}\\' style=\\'background:${colorFor(name)}\\'>${escapeHtml(initials(name))}</div>'"/></div>`;
+  }
+  return `<div class="${cls}" style="background:${colorFor(name)}">${escapeHtml(initials(name))}</div>`;
+}
+
+function fmtShortDate(s) {
+  if (!s) return '-';
+  const [y, m, d] = String(s).slice(0, 10).split('-').map(Number);
+  const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${d} ${MONTHS[(m || 1) - 1]} ${y}`;
+}
+
+function getTypeBadgeClass(type) {
+  if (!type) return 'type';
+  const t = type.toLowerCase();
+  if (t.includes('sick')) return 'sick';
+  if (t.includes('unpaid')) return 'unpaid';
+  return 'type';
 }
 
 let leaves = [];
 let allEmployees = [];
 let currentFilterStatus = '';
+let selectedIds = new Set();
+let lastStats = null;
+let calMonth = new Date().toISOString().slice(0, 7);
+let calData = { events: [], onLeaveToday: [], today: new Date().toISOString().slice(0, 10) };
+let calSelectedDay = null;
 
+let decisionContext = null; // { mode: 'single'|'bulk', id, status }
+let deleteTargetId = null;
+
+/* ==================== STATS & ANALYTICS ==================== */
 async function loadStats() {
   try {
-    const s = await api('/api/leaves/stats');
+    const s = await leaveApi('/api/leaves/stats');
+    lastStats = s;
     document.getElementById('sTotal').textContent = s.total || 0;
     document.getElementById('sPending').textContent = s.pending || 0;
     document.getElementById('sApproved').textContent = s.approved || 0;
     document.getElementById('sRejected').textContent = s.rejected || 0;
+    document.getElementById('sTodayAway').textContent = s.on_leave_today || 0;
+
+    document.getElementById('sApprovedDaysSub').textContent = `${s.approved_days || 0} total approved day${s.approved_days === 1 ? '' : 's'}`;
+    document.getElementById('sPendingSub').innerHTML = s.pending > 0
+      ? `<span class="live-beacon" style="background:var(--amber)"></span> Needs your review`
+      : 'All caught up!';
+
+    const rejPct = s.total ? Math.round((s.rejected / s.total) * 100) : 0;
+    document.getElementById('sRejectedSub').textContent = `${rejPct}% of total requests`;
+
+    const pillCnt = document.getElementById('pillPendingCnt');
+    if (s.pending > 0) {
+      pillCnt.textContent = s.pending;
+      pillCnt.style.display = 'inline-block';
+    } else {
+      pillCnt.style.display = 'none';
+    }
+
+    renderAnalytics(s);
   } catch (_) {}
 }
 
+function renderAnalytics(stats) {
+  const typeBox = document.getElementById('typeAnalyticsBars');
+  const deptBox = document.getElementById('deptAnalyticsBars');
+  if (!typeBox || !deptBox) return;
+
+  const byType = stats.by_type || [];
+  if (!byType.length) {
+    typeBox.innerHTML = '<div class="empty-state" style="padding:20px">No leave data recorded yet.</div>';
+  } else {
+    const maxT = Math.max(...byType.map(x => Number(x.total) || 0), 1);
+    typeBox.innerHTML = byType.map(t => `
+      <div class="bar-row">
+        <span>${escapeHtml(t.leave_type)}</span>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.round((t.total / maxT) * 100)}%"></div></div>
+        <span style="text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px">${t.total} req (${t.approved_days}d)</span>
+      </div>`).join('');
+  }
+
+  const byDept = stats.by_department || [];
+  if (!byDept.length) {
+    deptBox.innerHTML = '<div class="empty-state" style="padding:20px">No department leave data yet.</div>';
+  } else {
+    const maxD = Math.max(...byDept.map(x => Number(x.approved_days) || Number(x.total) || 0), 1);
+    deptBox.innerHTML = byDept.map(d => {
+      const val = Number(d.approved_days) || 0;
+      return `
+        <div class="bar-row">
+          <span>${escapeHtml(d.department)}</span>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(((val || d.total) / maxD) * 100)}%;background:linear-gradient(90deg,var(--green),#34d399)"></div></div>
+          <span style="text-align:right;font-family:'JetBrains Mono',monospace;font-size:12px">${val}d (${d.total})</span>
+        </div>`;
+    }).join('');
+  }
+}
+
+/* ==================== LOAD EMPLOYEES & LEAVES ==================== */
 async function loadEmployeesForSelect() {
   try {
-    const res = await api('/api/employees');
+    const res = await leaveApi('/api/employees');
     allEmployees = res.employees || [];
     const sel = document.getElementById('l_employee_id');
-    sel.innerHTML = '<option value="">-- Select Employee --</option>' + 
+    sel.innerHTML = '<option value="">-- Select Employee --</option>' +
       allEmployees.map(e => `<option value="${e.id}">${escapeHtml(e.full_name)} (${escapeHtml(e.emp_code)} - ${escapeHtml(e.department)})</option>`).join('');
   } catch (_) {}
 }
 
 async function loadLeaves() {
   try {
-    const res = await api(`/api/leaves?status=${encodeURIComponent(currentFilterStatus)}`);
+    const month = document.getElementById('monthFilter').value;
+    const params = new URLSearchParams();
+    if (currentFilterStatus) params.set('status', currentFilterStatus);
+    if (month) params.set('month', month);
+    const res = await leaveApi(`/api/leaves?${params.toString()}`);
     leaves = res.leaves || [];
+    // Prune stale selectedIds
+    const validIds = new Set(leaves.map(l => l.id));
+    selectedIds.forEach(id => { if (!validIds.has(id)) selectedIds.delete(id); });
     renderTable();
   } catch (err) {
     document.getElementById('leaveRows').innerHTML = `<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--red)">${escapeHtml(err.message)}</td></tr>`;
+    document.getElementById('mobileLeaveCards').innerHTML = `<div class="empty-state" style="color:var(--red)">${escapeHtml(err.message)}</div>`;
   }
 }
 
-function renderTable() {
+function getFilteredLeaves() {
   const q = document.getElementById('searchEmp').value.trim().toLowerCase();
   const dept = document.getElementById('deptFilter').value;
+  const ltype = document.getElementById('typeFilter').value;
 
-  const rows = leaves.filter(l => {
-    const matchQ = !q || (l.full_name.toLowerCase().includes(q) || l.emp_code.toLowerCase().includes(q));
+  return leaves.filter(l => {
+    const matchQ = !q ||
+      (l.full_name || '').toLowerCase().includes(q) ||
+      (l.emp_code || '').toLowerCase().includes(q) ||
+      (l.reason || '').toLowerCase().includes(q);
     const matchDept = !dept || l.department === dept;
-    return matchQ && matchDept;
+    const matchType = !ltype || l.leave_type === ltype;
+    return matchQ && matchDept && matchType;
   });
+}
+
+function renderTable() {
+  const rows = getFilteredLeaves();
+  document.getElementById('showingCountText').textContent = `Showing ${rows.length} application${rows.length === 1 ? '' : 's'}`;
 
   const tbody = document.getElementById('leaveRows');
+  const mCards = document.getElementById('mobileLeaveCards');
+
   if (!rows.length) {
-    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--muted)">No leave applications found.</td></tr>';
+    const emptyHtml = `
+      <div class="empty-state">
+        <div class="empty-icon">🏖️</div>
+        <div style="font-weight:700;font-size:15px;color:var(--text);margin-bottom:4px">No Leave Applications Found</div>
+        <div style="font-size:12.5px">Try adjusting your filters or click "+ Apply for Leave" to record one.</div>
+      </div>`;
+    tbody.innerHTML = `<tr><td colspan="7">${emptyHtml}</td></tr>`;
+    mCards.innerHTML = emptyHtml;
+    syncSelectionUI(rows);
     return;
   }
 
-  tbody.innerHTML = rows.map((l, i) => {
+  tbody.innerHTML = rows.map(l => {
     const statusCls = l.status.toLowerCase();
-    const sDate = String(l.start_date || '').slice(0, 10);
-    const eDate = String(l.end_date || '').slice(0, 10);
+    const sDate = fmtShortDate(l.start_date);
+    const eDate = fmtShortDate(l.end_date);
+    const isChecked = selectedIds.has(l.id);
 
     let actionHtml = '';
     if (l.status === 'Pending') {
       actionHtml = `
         <div class="action-btns">
-          <button class="btn sm btn-approve" onclick="updateStatus(${l.id}, 'Approved')">✓ Approve</button>
-          <button class="btn sm btn-reject" onclick="updateStatus(${l.id}, 'Rejected')">✕ Reject</button>
+          <button class="btn xs" onclick="openDetailModal(${l.id})" title="Inspect details & balance">👁️</button>
+          <button class="btn xs success" onclick="quickApprove(${l.id})">✓ Approve</button>
+          <button class="btn xs solid-red" onclick="openDecisionModal('single', 'Rejected', ${l.id})">✕ Reject</button>
         </div>`;
     } else {
-      actionHtml = `<span style="color:var(--muted);font-size:12.5px">${escapeHtml(l.admin_remark || 'Decision finalized')}</span>
-                    <button class="btn sm danger" style="margin-left:6px;padding:3px 7px" onclick="deleteLeave(${l.id})">🗑</button>`;
+      actionHtml = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <span style="color:var(--muted);font-size:12px;max-width:150px;white-space:normal" title="${escapeHtml(l.admin_remark || '')}">
+            ${l.admin_remark ? escapeHtml(l.admin_remark) : 'Decision finalized'}
+          </span>
+          <div style="display:flex;gap:5px;flex-shrink:0">
+            <button class="btn xs" onclick="openDetailModal(${l.id})" title="View details">👁️</button>
+            <button class="btn xs danger" onclick="openDeleteModal(${l.id}, '${escapeHtml(l.full_name)}')" title="Delete">🗑</button>
+          </div>
+        </div>`;
     }
 
     return `
-      <tr>
-        <td>${i + 1}</td>
+      <tr class="leave-row">
+        <td><input type="checkbox" class="row-chk" data-id="${l.id}" ${isChecked ? 'checked' : ''} /></td>
         <td>
-          <div class="emp-meta">
+          <div class="emp-meta" onclick="openDetailModal(${l.id})">
             ${renderAvatar(l)}
             <div>
               <div class="n">${escapeHtml(l.full_name)}</div>
@@ -437,49 +1147,654 @@ function renderTable() {
             </div>
           </div>
         </td>
-        <td><span class="badge type">${escapeHtml(l.leave_type)}</span></td>
+        <td><span class="badge ${getTypeBadgeClass(l.leave_type)}">${escapeHtml(l.leave_type)}</span></td>
         <td>
-          <b>${sDate}</b> to <b>${eDate}</b>
-          <div style="color:var(--muted);font-size:12px">${l.days} day${l.days > 1 ? 's' : ''}</div>
+          <div style="font-weight:600">${sDate} – ${eDate}</div>
+          <span class="days-chip">${l.days} day${l.days > 1 ? 's' : ''}</span>
         </td>
-        <td style="max-width:240px;word-break:break-word">${escapeHtml(l.reason)}</td>
-        <td><span class="badge ${statusCls}">${l.status}</span></td>
+        <td class="reason-cell">${escapeHtml(l.reason)}</td>
+        <td>
+          <span class="badge ${statusCls}">
+            ${l.status === 'Pending' ? '<span class="live-beacon" style="width:5px;height:5px;background:var(--amber)"></span>' : ''}
+            ${l.status}
+          </span>
+        </td>
         <td>${actionHtml}</td>
       </tr>`;
   }).join('');
-}
 
-async function updateStatus(leaveId, status) {
-  let remark = '';
-  if (status === 'Rejected') {
-    remark = prompt('Optional reason / remark for rejection:') || '';
-  }
-  try {
-    const res = await api(`/api/leaves/${leaveId}/status`, {
-      method: 'PUT',
-      body: { status, admin_remark: remark }
+  // Render sleek Mobile Cards
+  mCards.innerHTML = rows.map(l => {
+    const statusCls = l.status.toLowerCase();
+    const sDate = fmtShortDate(l.start_date);
+    const eDate = fmtShortDate(l.end_date);
+    const isChecked = selectedIds.has(l.id);
+
+    const actions = l.status === 'Pending'
+      ? `
+        <button class="btn sm" onclick="openDetailModal(${l.id})">👁️ Inspect</button>
+        <button class="btn sm success" onclick="quickApprove(${l.id})">✓ Approve</button>
+        <button class="btn sm solid-red" onclick="openDecisionModal('single', 'Rejected', ${l.id})">✕ Reject</button>
+      `
+      : `
+        <button class="btn sm" onclick="openDetailModal(${l.id})">👁️ View Details</button>
+        <button class="btn sm danger" onclick="openDeleteModal(${l.id}, '${escapeHtml(l.full_name)}')">🗑 Delete</button>
+      `;
+
+    return `
+      <div class="m-leave-card">
+        <div class="m-card-top">
+          <div style="display:flex;align-items:center;gap:10px">
+            <input type="checkbox" class="row-chk" data-id="${l.id}" ${isChecked ? 'checked' : ''} />
+            <div class="emp-meta" onclick="openDetailModal(${l.id})">
+              ${renderAvatar(l)}
+              <div>
+                <div class="n">${escapeHtml(l.full_name)}</div>
+                <div class="c">${escapeHtml(l.emp_code)} · ${escapeHtml(l.department)}</div>
+              </div>
+            </div>
+          </div>
+          <span class="badge ${statusCls}">${l.status}</span>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <span class="badge ${getTypeBadgeClass(l.leave_type)}">${escapeHtml(l.leave_type)}</span>
+          <span class="days-chip" style="margin-top:0">${l.days} day${l.days > 1 ? 's' : ''}</span>
+        </div>
+        <div class="m-card-dates">
+          <span>📅 <b>${sDate}</b></span>
+          <span style="color:var(--muted)">→</span>
+          <span><b>${eDate}</b></span>
+        </div>
+        <div class="m-card-reason">“${escapeHtml(l.reason)}”</div>
+        ${l.admin_remark ? `<div style="font-size:12px;color:var(--muted);margin-bottom:10px">💬 Remark: <b>${escapeHtml(l.admin_remark)}</b></div>` : ''}
+        <div class="m-card-actions">${actions}</div>
+      </div>`;
+  }).join('');
+
+  // Bind checkboxes
+  document.querySelectorAll('.row-chk').forEach(chk => {
+    chk.addEventListener('change', e => {
+      const id = Number(e.target.dataset.id);
+      if (e.target.checked) selectedIds.add(id);
+      else selectedIds.delete(id);
+      syncSelectionUI(rows);
     });
-    toast(res.message);
-    loadLeaves();
-    loadStats();
-  } catch (err) {
-    toast(err.message, 'bad');
-  }
+  });
+
+  syncSelectionUI(rows);
 }
 
-async function deleteLeave(leaveId) {
-  if (!confirm('Delete this leave application record?')) return;
+function syncSelectionUI(rows = getFilteredLeaves()) {
+  const count = selectedIds.size;
+  const bar = document.getElementById('bulkBar');
+  bar.classList.toggle('show', count > 0);
+  document.getElementById('bulkCountLabel').textContent = `${count} leave application${count > 1 ? 's' : ''} selected`;
+  const selAll = document.getElementById('selAll');
+  selAll.checked = rows.length > 0 && rows.every(r => selectedIds.has(r.id));
+}
+
+function clearSelection() {
+  selectedIds.clear();
+  renderTable();
+}
+
+document.getElementById('selAll').addEventListener('change', e => {
+  const rows = getFilteredLeaves();
+  rows.forEach(r => e.target.checked ? selectedIds.add(r.id) : selectedIds.delete(r.id));
+  renderTable();
+});
+
+/* ==================== APPROVAL / REJECTION / DELETE ==================== */
+async function quickApprove(leaveId) {
   try {
-    const res = await api(`/api/leaves/${leaveId}`, { method: 'DELETE' });
-    toast(res.message);
-    loadLeaves();
-    loadStats();
+    const res = await leaveApi(`/api/leaves/${leaveId}/status`, {
+      method: 'PUT',
+      body: { status: 'Approved', admin_remark: '' }
+    });
+    toast(res.message, 'ok');
+    closeDetailModal();
+    refreshAll();
   } catch (err) {
     toast(err.message, 'bad');
   }
 }
 
-// Filter Pills
+function openDecisionModal(mode, status, leaveId = null) {
+  decisionContext = { mode, status, leaveId };
+  const isReject = status === 'Rejected';
+  const count = mode === 'bulk' ? selectedIds.size : 1;
+
+  document.getElementById('decTitle').textContent = isReject
+    ? `Reject Leave Request${count > 1 ? 's' : ''}`
+    : `Approve Leave Request${count > 1 ? 's' : ''}`;
+
+  document.getElementById('decDesc').textContent = mode === 'bulk'
+    ? `You are about to mark ${count} selected leave request(s) as ${status}. Employees will receive an automatic portal notification.`
+    : `Confirm marking this leave request as ${status}. The employee will be notified automatically.`;
+
+  const chips = isReject
+    ? ['Team bandwidth limit', 'Project milestone deadline', 'Insufficient leave balance', 'Overlapping team absence']
+    : ['Approved — enjoy your time off!', 'Approved as requested', 'Covered by backup team'];
+
+  document.getElementById('quickRemarkChips').innerHTML = chips
+    .map(c => `<button type="button" class="quick-chip" onclick="setQuickRemark('${escapeHtml(c)}')">+ ${escapeHtml(c)}</button>`)
+    .join('');
+
+  document.getElementById('decRemarkInput').value = '';
+  const subBtn = document.getElementById('decSubmitBtn');
+  subBtn.textContent = isReject ? `Confirm Reject (${count})` : `Confirm Approve (${count})`;
+  subBtn.className = `btn ${isReject ? 'solid-red' : 'success'}`;
+  document.getElementById('decisionModal').classList.add('open');
+}
+
+function setQuickRemark(text) {
+  document.getElementById('decRemarkInput').value = text;
+}
+
+function closeDecisionModal() {
+  document.getElementById('decisionModal').classList.remove('open');
+  decisionContext = null;
+}
+
+document.getElementById('decisionForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!decisionContext) return;
+  const remark = document.getElementById('decRemarkInput').value;
+  const btn = document.getElementById('decSubmitBtn');
+  btn.disabled = true;
+
+  try {
+    if (decisionContext.mode === 'bulk') {
+      const res = await leaveApi('/api/leaves/bulk-status', {
+        method: 'PUT',
+        body: { ids: Array.from(selectedIds), status: decisionContext.status, admin_remark: remark }
+      });
+      toast(res.message, 'ok');
+      selectedIds.clear();
+    } else {
+      const res = await leaveApi(`/api/leaves/${decisionContext.leaveId}/status`, {
+        method: 'PUT',
+        body: { status: decisionContext.status, admin_remark: remark }
+      });
+      toast(res.message, 'ok');
+      closeDetailModal();
+    }
+    closeDecisionModal();
+    refreshAll();
+  } catch (err) {
+    toast(err.message, 'bad');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+function openDeleteModal(id, empName) {
+  deleteTargetId = id;
+  document.getElementById('deleteDesc').innerHTML = `Are you sure you want to permanently remove the leave record for <b>${escapeHtml(empName)}</b>?`;
+  document.getElementById('deleteModal').classList.add('open');
+}
+function closeDeleteModal() {
+  document.getElementById('deleteModal').classList.remove('open');
+  deleteTargetId = null;
+}
+document.getElementById('confirmDeleteBtn').addEventListener('click', async () => {
+  if (!deleteTargetId) return;
+  const btn = document.getElementById('confirmDeleteBtn');
+  btn.disabled = true;
+  try {
+    const res = await leaveApi(`/api/leaves/${deleteTargetId}`, { method: 'DELETE' });
+    toast(res.message, 'ok');
+    selectedIds.delete(deleteTargetId);
+    closeDeleteModal();
+    closeDetailModal();
+    refreshAll();
+  } catch (err) {
+    toast(err.message, 'bad');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* ==================== LEAVE DETAILS MODAL ==================== */
+async function openDetailModal(leaveId) {
+  const lv = leaves.find(x => x.id === leaveId);
+  if (!lv) return;
+
+  const modal = document.getElementById('detailModal');
+  const body = document.getElementById('detailModalBody');
+  const foot = document.getElementById('detailModalFoot');
+  modal.classList.add('open');
+
+  const sDate = fmtShortDate(lv.start_date);
+  const eDate = fmtShortDate(lv.end_date);
+  const statusCls = lv.status.toLowerCase();
+
+  body.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px;background:var(--soft);border-radius:14px;border:1px solid var(--line);margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:12px">
+        ${renderAvatar(lv, true)}
+        <div>
+          <div style="font-size:17px;font-weight:800">${escapeHtml(lv.full_name)}</div>
+          <div style="font-size:12.5px;color:var(--muted)">${escapeHtml(lv.emp_code)} · ${escapeHtml(lv.designation || '')} · ${escapeHtml(lv.department)}</div>
+          ${lv.email ? `<div style="font-size:11.5px;color:var(--muted);margin-top:2px">✉️ ${escapeHtml(lv.email)}</div>` : ''}
+        </div>
+      </div>
+      <span class="badge ${statusCls}" style="font-size:12.5px;padding:5px 12px">${lv.status}</span>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:16px">
+      <div style="background:var(--soft);padding:12px 14px;border-radius:12px">
+        <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase">Leave Type</div>
+        <div style="margin-top:4px"><span class="badge ${getTypeBadgeClass(lv.leave_type)}">${escapeHtml(lv.leave_type)}</span></div>
+      </div>
+      <div style="background:var(--soft);padding:12px 14px;border-radius:12px">
+        <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase">Duration &amp; Dates</div>
+        <div style="font-weight:700;margin-top:4px">${sDate} – ${eDate} <span class="days-chip" style="margin-top:0">${lv.days}d</span></div>
+      </div>
+    </div>
+
+    <div style="background:var(--soft);padding:12px 14px;border-radius:12px;margin-bottom:16px">
+      <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:4px">Employee Reason</div>
+      <div style="font-size:13.5px;line-height:1.5">${escapeHtml(lv.reason)}</div>
+    </div>
+
+    ${lv.admin_remark ? `
+      <div style="background:var(--primary-soft);padding:12px 14px;border-radius:12px;margin-bottom:16px">
+        <div style="font-size:11px;font-weight:700;color:var(--primary);text-transform:uppercase;margin-bottom:4px">HR / Admin Remark</div>
+        <div style="font-size:13.5px">${escapeHtml(lv.admin_remark)}</div>
+      </div>` : ''}
+
+    <div id="detailBalanceSlot" style="font-size:12.5px;color:var(--muted)">Checking employee balance &amp; team schedule...</div>
+  `;
+
+  if (lv.status === 'Pending') {
+    foot.innerHTML = `
+      <button type="button" class="btn" onclick="closeDetailModal()">Close</button>
+      <button type="button" class="btn solid-red" onclick="openDecisionModal('single', 'Rejected', ${lv.id})">✕ Reject</button>
+      <button type="button" class="btn success" onclick="quickApprove(${lv.id})">✓ Approve Now</button>
+    `;
+  } else {
+    foot.innerHTML = `
+      <button type="button" class="btn danger" onclick="openDeleteModal(${lv.id}, '${escapeHtml(lv.full_name)}')">🗑 Delete</button>
+      <button type="button" class="btn" onclick="closeDetailModal()">Close</button>
+    `;
+  }
+
+  try {
+    const sRaw = String(lv.start_date).slice(0, 10);
+    const eRaw = String(lv.end_date).slice(0, 10);
+    const balData = await leaveApi(`/api/leaves/balance/${lv.employee_id}?start_date=${sRaw}&end_date=${eRaw}&exclude_id=${lv.id}`);
+    const b = balData.balance;
+    const overlaps = balData.teamOverlaps || [];
+    const slot = document.getElementById('detailBalanceSlot');
+    if (!slot) return;
+
+    slot.innerHTML = `
+      <div style="border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:12px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+          <b style="color:var(--text)">Current Year Leave Balance</b>
+          <span>Used: <b>${b.used}</b> / ${b.total} days</span>
+        </div>
+        <div class="bal-grid">
+          <div class="bal-pill"><span>Remaining</span><b style="color:var(--primary)">${b.remaining}d</b></div>
+          <div class="bal-pill"><span>Casual</span><b>${b.breakdown[0].remaining}/${b.breakdown[0].total}</b></div>
+          <div class="bal-pill"><span>Sick</span><b style="color:var(--green)">${b.breakdown[1].remaining}/${b.breakdown[1].total}</b></div>
+          <div class="bal-pill"><span>Paid</span><b style="color:var(--amber)">${b.breakdown[2].remaining}/${b.breakdown[2].total}</b></div>
+        </div>
+      </div>
+      ${overlaps.length
+        ? `<div class="overlap-alert show" style="margin-bottom:0">
+             <b>⚠️ Team Overlap Alert (${escapeHtml(lv.department)}):</b> ${overlaps.length} colleague${overlaps.length > 1 ? 's' : ''} also have leave overlapping these dates:
+             <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">
+               ${overlaps.map(o => `<span class="badge ${o.status.toLowerCase()}">${escapeHtml(o.full_name)} (${fmtShortDate(o.start_date)} – ${fmtShortDate(o.end_date)})</span>`).join('')}
+             </div>
+           </div>`
+        : `<div style="background:var(--green-soft);color:var(--green);padding:10px 14px;border-radius:12px;font-weight:600">
+             ✓ No overlapping leaves in ${escapeHtml(lv.department)} department during these dates.
+           </div>`}
+    `;
+  } catch (_) {}
+}
+function closeDetailModal() {
+  document.getElementById('detailModal').classList.remove('open');
+}
+
+/* ==================== APPLY LEAVE MODAL + LIVE BALANCE & OVERLAP ==================== */
+const modal = document.getElementById('applyModal');
+function openModal() {
+  document.getElementById('leaveForm').reset();
+  document.getElementById('applyBalanceBox').classList.remove('show');
+  document.getElementById('applyOverlapAlert').classList.remove('show');
+  const today = new Date().toISOString().slice(0, 10);
+  document.getElementById('l_start_date').value = today;
+  document.getElementById('l_end_date').value = today;
+  updateApplyDuration();
+  modal.classList.add('open');
+}
+function closeModal() {
+  modal.classList.remove('open');
+}
+
+function updateApplyDuration() {
+  const sVal = document.getElementById('l_start_date').value;
+  const eVal = document.getElementById('l_end_date').value;
+  const badge = document.getElementById('l_duration_badge');
+  const errEl = document.getElementById('err_end');
+  errEl.textContent = '';
+
+  if (sVal && eVal) {
+    const s = new Date(sVal);
+    const e = new Date(eVal);
+    if (e < s) {
+      badge.textContent = 'Invalid dates';
+      errEl.textContent = 'End date cannot be earlier than start date.';
+    } else {
+      const days = Math.round((e - s) / 864e5) + 1;
+      badge.textContent = `${days} day${days > 1 ? 's' : ''}`;
+    }
+  }
+  fetchApplyBalanceAndOverlap();
+}
+
+async function fetchApplyBalanceAndOverlap() {
+  const empId = document.getElementById('l_employee_id').value;
+  const sVal = document.getElementById('l_start_date').value;
+  const eVal = document.getElementById('l_end_date').value;
+  const balBox = document.getElementById('applyBalanceBox');
+  const ovBox = document.getElementById('applyOverlapAlert');
+
+  if (!empId) {
+    balBox.classList.remove('show');
+    ovBox.classList.remove('show');
+    return;
+  }
+
+  try {
+    const q = (sVal && eVal && eVal >= sVal) ? `?start_date=${sVal}&end_date=${eVal}` : '';
+    const data = await leaveApi(`/api/leaves/balance/${empId}${q}`);
+    const b = data.balance;
+    document.getElementById('bal_rem').textContent = `${b.remaining}/${b.total}`;
+    document.getElementById('bal_cl').textContent = `${b.breakdown[0].remaining}/${b.breakdown[0].total}`;
+    document.getElementById('bal_sl').textContent = `${b.breakdown[1].remaining}/${b.breakdown[1].total}`;
+    document.getElementById('bal_pl').textContent = `${b.breakdown[2].remaining}/${b.breakdown[2].total}`;
+    document.getElementById('applyBalPendingNote').textContent = `${b.pending} day(s) currently pending`;
+    balBox.classList.add('show');
+
+    const overlaps = data.teamOverlaps || [];
+    if (overlaps.length) {
+      ovBox.innerHTML = `<b>⚠️ Department Overlap (${escapeHtml(data.employee.department)}):</b> ${overlaps.map(o => `${escapeHtml(o.full_name)} (${o.status})`).join(', ')} already scheduled off during these dates.`;
+      ovBox.classList.add('show');
+    } else {
+      ovBox.classList.remove('show');
+    }
+  } catch (_) {}
+}
+
+document.getElementById('l_employee_id').addEventListener('change', fetchApplyBalanceAndOverlap);
+document.getElementById('l_start_date').addEventListener('change', updateApplyDuration);
+document.getElementById('l_end_date').addEventListener('change', updateApplyDuration);
+document.getElementById('openApplyModal').addEventListener('click', openModal);
+document.getElementById('closeModal').addEventListener('click', closeModal);
+document.getElementById('cancelModal').addEventListener('click', closeModal);
+
+document.getElementById('leaveForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = document.getElementById('submitLeaveBtn');
+  btn.disabled = true;
+  try {
+    const res = await leaveApi('/api/leaves', {
+      method: 'POST',
+      body: {
+        employee_id: document.getElementById('l_employee_id').value,
+        leave_type: document.getElementById('l_type').value,
+        status: document.getElementById('l_initial_status').value,
+        start_date: document.getElementById('l_start_date').value,
+        end_date: document.getElementById('l_end_date').value,
+        reason: document.getElementById('l_reason').value
+      }
+    });
+    toast(res.message, 'ok');
+    closeModal();
+    refreshAll();
+  } catch (err) {
+    toast(err.message, 'bad');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+/* ==================== TEAM CALENDAR & WHO'S AWAY ==================== */
+async function loadCalendar() {
+  try {
+    const data = await leaveApi(`/api/leaves/calendar?month=${calMonth}`);
+    calData = data;
+    renderCalendar();
+  } catch (err) {
+    toast(err.message, 'bad');
+  }
+}
+
+function shiftCalMonth(delta) {
+  const [y, m] = calMonth.split('-').map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  calMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  calSelectedDay = null;
+  loadCalendar();
+}
+function resetCalMonth() {
+  calMonth = new Date().toISOString().slice(0, 7);
+  calSelectedDay = new Date().toISOString().slice(0, 10);
+  loadCalendar();
+}
+
+function renderCalendar() {
+  const [y, m] = calMonth.split('-').map(Number);
+  const MONTHS_FULL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('calMonthTitle').textContent = `${MONTHS_FULL[m - 1]} ${y}`;
+
+  const firstDow = new Date(y, m - 1, 1).getDay();
+  const daysInMonth = new Date(y, m, 0).getDate();
+  const events = calData.events || [];
+  const todayStr = calData.today || new Date().toISOString().slice(0, 10);
+
+  let html = '';
+  for (let i = 0; i < firstDow; i++) {
+    html += `<div class="cal-cell empty"></div>`;
+  }
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${calMonth}-${String(day).padStart(2, '0')}`;
+    const dayEvs = events.filter(ev => {
+      const s = String(ev.start_date).slice(0, 10);
+      const e = String(ev.end_date).slice(0, 10);
+      return dateStr >= s && dateStr <= e;
+    });
+
+    const isToday = dateStr === todayStr;
+    const isSel = dateStr === calSelectedDay;
+    const evChips = dayEvs.slice(0, 2).map(ev =>
+      `<div class="cal-ev ${ev.status.toLowerCase()}" title="${escapeHtml(ev.full_name)} · ${escapeHtml(ev.leave_type)}">${escapeHtml(ev.full_name.split(' ')[0])}</div>`
+    ).join('');
+    const moreChip = dayEvs.length > 2 ? `<div style="font-size:10px;color:var(--muted);font-weight:700">+${dayEvs.length - 2} more</div>` : '';
+    const dots = dayEvs.slice(0, 5).map(ev => `<span class="cal-dot ${ev.status.toLowerCase()}"></span>`).join('');
+
+    html += `
+      <div class="cal-cell ${isToday ? 'today' : ''} ${isSel ? 'selected' : ''}" onclick="selectCalDay('${dateStr}')">
+        <div class="cal-day-num">
+          <span>${day}</span>
+          ${dayEvs.length ? `<span style="font-size:10px;color:var(--primary)">${dayEvs.length}</span>` : ''}
+        </div>
+        ${evChips}${moreChip}
+        <div class="cal-dots">${dots}</div>
+      </div>`;
+  }
+  document.getElementById('calDaysGrid').innerHTML = html;
+
+  if (calSelectedDay) renderSelectedDayBox(calSelectedDay);
+  else document.getElementById('calSelectedDayBox').style.display = 'none';
+
+  // Render Today Away list
+  const away = calData.onLeaveToday || [];
+  document.getElementById('todayAwayBadge').textContent = `${away.length} Away`;
+  const awayBox = document.getElementById('todayAwayList');
+  if (!away.length) {
+    awayBox.innerHTML = '<div style="color:var(--green);font-weight:600;font-size:13px;padding:10px 0">✓ Full team attendance! Nobody is on approved leave today.</div>';
+  } else {
+    awayBox.innerHTML = away.map(a => `
+      <div class="away-item">
+        ${renderAvatar(a)}
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:700;font-size:13.5px">${escapeHtml(a.full_name)}</div>
+          <div style="font-size:12px;color:var(--muted)">${escapeHtml(a.department)} · ${escapeHtml(a.leave_type)}</div>
+        </div>
+        <span class="badge approved">Till ${fmtShortDate(a.end_date)}</span>
+      </div>`).join('');
+  }
+
+  // Render Month Agenda
+  const agendaBox = document.getElementById('monthAgendaList');
+  if (!events.length) {
+    agendaBox.innerHTML = '<div style="color:var(--muted);font-size:13px;padding:10px 0">No scheduled or pending leaves for this month.</div>';
+  } else {
+    agendaBox.innerHTML = events.map(ev => `
+      <div class="away-item" style="cursor:pointer" onclick="openDetailModal(${ev.id})">
+        ${renderAvatar(ev)}
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:700;font-size:13px">${escapeHtml(ev.full_name)}</div>
+          <div style="font-size:11.5px;color:var(--muted)">${fmtShortDate(ev.start_date)} – ${fmtShortDate(ev.end_date)} (${ev.days}d)</div>
+        </div>
+        <span class="badge ${ev.status.toLowerCase()}">${ev.status}</span>
+      </div>`).join('');
+  }
+}
+
+function selectCalDay(dateStr) {
+  calSelectedDay = dateStr;
+  renderCalendar();
+}
+
+function renderSelectedDayBox(dateStr) {
+  const box = document.getElementById('calSelectedDayBox');
+  const dayEvs = (calData.events || []).filter(ev => {
+    const s = String(ev.start_date).slice(0, 10);
+    const e = String(ev.end_date).slice(0, 10);
+    return dateStr >= s && dateStr <= e;
+  });
+  box.style.display = 'block';
+  if (!dayEvs.length) {
+    box.innerHTML = `<div style="font-weight:700;font-size:13.5px;margin-bottom:4px">${fmtShortDate(dateStr)}</div><div style="font-size:12.5px;color:var(--muted)">No team members scheduled off on this date.</div>`;
+    return;
+  }
+  box.innerHTML = `
+    <div style="font-weight:800;font-size:14px;margin-bottom:10px">📅 Leaves on ${fmtShortDate(dateStr)} (${dayEvs.length})</div>
+    ${dayEvs.map(ev => `
+      <div class="away-item" style="cursor:pointer" onclick="openDetailModal(${ev.id})">
+        ${renderAvatar(ev)}
+        <div style="flex:1;min-width:0">
+          <div style="font-weight:700;font-size:13px">${escapeHtml(ev.full_name)} <span style="color:var(--muted);font-weight:500">(${escapeHtml(ev.department)})</span></div>
+          <div style="font-size:12px;color:var(--muted)">${escapeHtml(ev.leave_type)} · ${fmtShortDate(ev.start_date)} – ${fmtShortDate(ev.end_date)}</div>
+        </div>
+        <span class="badge ${ev.status.toLowerCase()}">${ev.status}</span>
+      </div>`).join('')}
+  `;
+}
+
+/* ==================== EXPORT (CSV / EXCEL / PDF) ==================== */
+document.getElementById('exportCsvBtn').addEventListener('click', () => {
+  const rows = getFilteredLeaves();
+  if (!rows.length) return toast('No leave records to export.', 'bad');
+  const headers = ['Employee ID', 'Employee Name', 'Department', 'Leave Type', 'Start Date', 'End Date', 'Days', 'Status', 'Reason', 'HR Remark'];
+  const csvRows = rows.map(l => [
+    l.emp_code, l.full_name, l.department, l.leave_type,
+    String(l.start_date).slice(0, 10), String(l.end_date).slice(0, 10),
+    l.days, l.status, l.reason, l.admin_remark || ''
+  ]);
+  const content = '\uFEFF' + [headers, ...csvRows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8;' }));
+  a.download = `Leave_Report_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  toast(`Exported ${rows.length} record(s) to CSV.`, 'ok');
+});
+
+document.getElementById('exportExcelBtn').addEventListener('click', () => {
+  const rows = getFilteredLeaves();
+  if (!rows.length) return toast('No leave records to export.', 'bad');
+  if (typeof XLSX === 'undefined') return toast('Excel library loading, try CSV.', 'bad');
+
+  const data = [
+    ['LEAVE MANAGEMENT REPORT'],
+    [`Generated: ${new Date().toLocaleString('en-IN')}`, `Records: ${rows.length}`],
+    [],
+    ['#', 'Emp ID', 'Employee Name', 'Department', 'Leave Type', 'Start Date', 'End Date', 'Days', 'Status', 'Reason', 'HR Remark']
+  ];
+  rows.forEach((l, i) => {
+    data.push([
+      i + 1, l.emp_code, l.full_name, l.department, l.leave_type,
+      String(l.start_date).slice(0, 10), String(l.end_date).slice(0, 10),
+      Number(l.days) || 1, l.status, l.reason, l.admin_remark || '-'
+    ]);
+  });
+  const ws = XLSX.utils.aoa_to_sheet(data);
+  ws['!cols'] = [{wch:5},{wch:12},{wch:22},{wch:14},{wch:22},{wch:12},{wch:12},{wch:7},{wch:12},{wch:32},{wch:24}];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Leaves');
+  XLSX.writeFile(wb, `Leave_Report_${new Date().toISOString().slice(0, 10)}.xlsx`);
+  toast(`Downloaded Excel report (${rows.length} records).`, 'ok');
+});
+
+document.getElementById('exportPdfBtn').addEventListener('click', () => {
+  const rows = getFilteredLeaves();
+  if (!rows.length) return toast('No leave records to export.', 'bad');
+  if (!window.jspdf) return toast('PDF library unavailable.', 'bad');
+
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF('l', 'mm', 'a4');
+  doc.setFillColor(79, 70, 229);
+  doc.rect(0, 0, 297, 24, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(16);
+  doc.setFont('helvetica', 'bold');
+  doc.text('LEAVE MANAGEMENT & APPROVALS REPORT', 14, 15);
+  doc.setFontSize(9.5);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Generated: ${new Date().toLocaleDateString('en-IN')} | Total Records: ${rows.length}`, 215, 15);
+
+  doc.autoTable({
+    startY: 32,
+    head: [['Emp ID', 'Employee', 'Dept', 'Leave Type', 'Period', 'Days', 'Status', 'Reason']],
+    body: rows.map(l => [
+      l.emp_code, l.full_name, l.department, l.leave_type,
+      `${String(l.start_date).slice(0, 10)} to ${String(l.end_date).slice(0, 10)}`,
+      l.days, l.status, l.reason
+    ]),
+    theme: 'grid',
+    headStyles: { fillColor: [79, 70, 229], textColor: 255, fontStyle: 'bold' },
+    styles: { fontSize: 8.5, cellPadding: 3 }
+  });
+
+  doc.save(`Leave_Report_${new Date().toISOString().slice(0, 10)}.pdf`);
+  toast(`Downloaded PDF report (${rows.length} records).`, 'ok');
+});
+
+/* ==================== NAVIGATION, FILTERS & THEME ==================== */
+function switchSubView(viewKey) {
+  document.querySelectorAll('.view-tab').forEach(t => t.classList.toggle('active', t.dataset.view === viewKey));
+  document.querySelectorAll('.view-pane').forEach(p => p.classList.toggle('active', p.id === 'view_' + viewKey));
+  if (viewKey === 'calendar') loadCalendar();
+  else if (viewKey === 'analytics' && lastStats) renderAnalytics(lastStats);
+}
+
+document.querySelectorAll('.view-tab').forEach(tab => {
+  tab.addEventListener('click', () => switchSubView(tab.dataset.view));
+});
+
+function quickFilterStatus(status) {
+  switchSubView('applications');
+  currentFilterStatus = status;
+  document.querySelectorAll('.pill-btn').forEach(b => b.classList.toggle('active', b.dataset.status === status));
+  loadLeaves();
+}
+
 document.querySelectorAll('.pill-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
@@ -489,55 +1804,54 @@ document.querySelectorAll('.pill-btn').forEach(btn => {
   });
 });
 
-// Modal Logic
-const modal = document.getElementById('applyModal');
-function openModal() {
-  document.getElementById('leaveForm').reset();
-  const today = new Date().toISOString().slice(0, 10);
-  document.getElementById('l_start_date').value = today;
-  document.getElementById('l_end_date').value = today;
-  modal.classList.add('open');
-}
-function closeModal() {
-  modal.classList.remove('open');
-}
+document.getElementById('searchEmp').addEventListener('input', renderTable);
+document.getElementById('deptFilter').addEventListener('change', renderTable);
+document.getElementById('typeFilter').addEventListener('change', renderTable);
+document.getElementById('monthFilter').addEventListener('change', e => {
+  document.getElementById('clearMonthBtn').style.display = e.target.value ? 'inline-flex' : 'none';
+  loadLeaves();
+});
+document.getElementById('clearMonthBtn').addEventListener('click', () => {
+  document.getElementById('monthFilter').value = '';
+  document.getElementById('clearMonthBtn').style.display = 'none';
+  loadLeaves();
+});
 
-document.getElementById('openApplyModal').addEventListener('click', openModal);
-document.getElementById('closeModal').addEventListener('click', closeModal);
-document.getElementById('cancelModal').addEventListener('click', closeModal);
-modal.addEventListener('mousedown', e => { if (e.target.id === 'applyModal') closeModal(); });
-
-// Form Submit
-document.getElementById('leaveForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  const empId = document.getElementById('l_employee_id').value;
-  const type = document.getElementById('l_type').value;
-  const start = document.getElementById('l_start_date').value;
-  const end = document.getElementById('l_end_date').value;
-  const reason = document.getElementById('l_reason').value;
-
-  try {
-    const res = await api('/api/leaves', {
-      method: 'POST',
-      body: { employee_id: empId, leave_type: type, start_date: start, end_date: end, reason }
-    });
-    toast(res.message);
+// Close overlays on backdrop click or Escape key
+['applyModal', 'detailModal', 'decisionModal', 'deleteModal'].forEach(id => {
+  document.getElementById(id).addEventListener('mousedown', e => {
+    if (e.target.id === id) document.getElementById(id).classList.remove('open');
+  });
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
     closeModal();
-    loadLeaves();
-    loadStats();
-  } catch (err) {
-    toast(err.message, 'bad');
+    closeDetailModal();
+    closeDecisionModal();
+    closeDeleteModal();
   }
 });
 
-// Listeners
-document.getElementById('searchEmp').addEventListener('input', renderTable);
-document.getElementById('deptFilter').addEventListener('change', renderTable);
+// Theme Sync (theme & edm_theme)
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try {
+    localStorage.setItem('theme', t);
+    localStorage.setItem('edm_theme', t);
+  } catch (_) {}
+}
+try { setTheme(localStorage.getItem('theme') || localStorage.getItem('edm_theme') || 'light'); } catch (_) {}
+document.getElementById('themeBtn').addEventListener('click', () => {
+  setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+});
 
-// Theme
-function setTheme(t) { document.documentElement.dataset.theme = t; try { localStorage.setItem('theme', t); } catch (_) {} }
-try { setTheme(localStorage.getItem('theme') || 'light'); } catch (_) {}
-document.getElementById('themeBtn').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+function refreshAll() {
+  loadStats();
+  loadLeaves();
+  if (document.getElementById('view_calendar').classList.contains('active')) {
+    loadCalendar();
+  }
+}
 
 // Init
 loadStats();
