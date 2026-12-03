@@ -1,6 +1,7 @@
 const express = require('express');
 const { getPool } = require('../config/db');
 const { requireAuth } = require('../utils/auth');
+const { logAudit } = require('../utils/audit');
 
 const router = express.Router();
 router.use(requireAuth(['admin', 'hr', 'super_admin']));
@@ -453,6 +454,7 @@ router.put('/:id/status', async (req, res) => {
       `Your ${leaveRow.leave_type} request (${String(leaveRow.start_date).slice(0, 10)} to ${String(leaveRow.end_date).slice(0, 10)}) has been ${status.toLowerCase()}.${remarkSuffix}`
     );
 
+    await logAudit(pool, req, { action: `LEAVE_${status.toUpperCase()}`, entityType: 'leave', entityId: req.params.id, details: `${leaveRow.leave_type} (${leaveRow.days}d)` });
     res.json({ message: `Leave application ${status.toLowerCase()} successfully.` });
   } catch (err) {
     console.error(err);

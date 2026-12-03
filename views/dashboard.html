@@ -682,6 +682,12 @@ kbd{background:var(--soft);border:1px solid var(--line);border-radius:6px;paddin
     <a class="nav" data-tip="Team Hub (Chat, Kudos & Meetings)" href="/engage" aria-label="Team Hub">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
     </a>
+    <a class="nav" data-tip="Operations (Tasks, OKRs, Expenses, Assets)" href="/operations" aria-label="Operations Suite">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+    </a>
+    <a class="nav" data-tip="HR Suite (ATS, Checklists, Policies, Tickets, Audit)" href="/hr-suite" aria-label="HR Suite">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="20" height="14" rx="2" ry="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/></svg>
+    </a>
     <a class="nav" data-tip="Employee Portal" href="/portal" aria-label="Portal">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
     </a>
@@ -1069,6 +1075,20 @@ kbd{background:var(--soft);border:1px solid var(--line);border-radius:6px;paddin
           <div class="field">
             <label>Industry</label>
             <input type="text" id="csIndustry" placeholder="e.g. Technology" />
+          </div>
+        </div>
+
+        <!-- Custom Company Branding Logo -->
+        <div style="display:flex;align-items:center;gap:14px;padding:12px;border:1px dashed var(--line);border-radius:12px;background:var(--bg)">
+          <div id="csLogoBox" style="width:48px;height:48px;border-radius:11px;background:var(--soft);display:grid;place-items:center;overflow:hidden;font-size:20px;flex-shrink:0">🏢</div>
+          <div style="flex:1;min-width:0">
+            <div style="font-size:12.5px;font-weight:700">Custom Company Logo</div>
+            <div style="font-size:11px;color:var(--muted)">Shown on Sidebar, Employee Portal &amp; Workspace header</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <input type="file" id="csLogoFile" accept="image/*" style="display:none" onchange="handleCompanyLogoSelect(this)" />
+            <button type="button" class="btn sm" onclick="document.getElementById('csLogoFile').click()">Upload</button>
+            <button type="button" class="btn sm bad" id="csLogoRemoveBtn" style="display:none" onclick="removeCompanyLogo()">Remove</button>
           </div>
         </div>
       </div>
@@ -2588,10 +2608,30 @@ document.addEventListener('keydown', e => {
 
 /* ---------- Company Settings (Admin Only) ---------- */
 let currentCompanyData = null;
+let pendingCompanyLogo = undefined;
+
+function handleCompanyLogoSelect(input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    pendingCompanyLogo = rd.result;
+    $('#csLogoBox').innerHTML = `<img src="${rd.result}" style="width:100%;height:100%;object-fit:cover" />`;
+    $('#csLogoRemoveBtn').style.display = 'inline-flex';
+  };
+  rd.readAsDataURL(f);
+}
+
+function removeCompanyLogo() {
+  pendingCompanyLogo = 'REMOVE';
+  $('#csLogoBox').textContent = '🏢';
+  $('#csLogoRemoveBtn').style.display = 'none';
+}
 
 async function openCompanySettings() {
   const overlay = $('#companySettingsOverlay');
   if (!overlay) return;
+  pendingCompanyLogo = undefined;
   const alertEl = $('#csAlert');
   if (alertEl) { alertEl.textContent = ''; alertEl.className = 'formalert'; }
   overlay.classList.add('open');
@@ -2611,6 +2651,13 @@ async function openCompanySettings() {
       $('#csStatus').style.color = c.status === 'Suspended' ? 'var(--red)' : 'var(--green)';
       $('#csEmpCount').textContent = st.employee_count ?? 0;
       $('#csUserCount').textContent = st.user_count ?? 0;
+      if (c.logo_url) {
+        $('#csLogoBox').innerHTML = `<img src="${esc(c.logo_url)}" style="width:100%;height:100%;object-fit:cover" />`;
+        $('#csLogoRemoveBtn').style.display = 'inline-flex';
+      } else {
+        $('#csLogoBox').textContent = '🏢';
+        $('#csLogoRemoveBtn').style.display = 'none';
+      }
     }
   } catch (err) {
     if (alertEl) { alertEl.textContent = err.message; alertEl.className = 'formalert err'; }
@@ -2648,7 +2695,8 @@ async function saveCompanySettings(e) {
       method: 'PUT',
       body: JSON.stringify({
         name: $('#csName').value.trim(),
-        industry: $('#csIndustry').value.trim()
+        industry: $('#csIndustry').value.trim(),
+        logo: pendingCompanyLogo
       })
     });
     await syncWorkspaceBanner();
@@ -2674,7 +2722,16 @@ async function syncWorkspaceBanner() {
       cur.company_name = info.company.name;
       cur.company_code = info.company.company_code;
       cur.company_plan = info.company.plan;
+      cur.company_logo = info.company.logo_url || null;
       localStorage.setItem('current_user', JSON.stringify(cur));
+      const sideLogo = $('.side .logo');
+      if (sideLogo) {
+        if (info.company.logo_url) {
+          sideLogo.innerHTML = `<img src="${esc(info.company.logo_url)}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;background:#fff" />`;
+        } else {
+          sideLogo.textContent = (info.company.name || 'E').charAt(0).toUpperCase();
+        }
+      }
       const crumb = $('#wsCompanyCrumb');
       if (crumb) crumb.textContent = `${info.company.name} (${info.company.company_code})`;
       if (cur.role === 'super_admin' && $('#navSaasAdmin')) {

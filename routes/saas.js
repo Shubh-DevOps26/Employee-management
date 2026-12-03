@@ -138,4 +138,27 @@ router.post('/switch-company', async (req, res) => {
   }
 });
 
+// GET /api/saas/demo-requests (Landing Page Leads)
+router.get('/demo-requests', async (req, res) => {
+  try {
+    const pool = getPool();
+    const [leads] = await pool.query('SELECT * FROM demo_requests ORDER BY id DESC LIMIT 100');
+    res.json({ leads });
+  } catch (err) {
+    res.status(500).json({ message: 'Could not load demo requests.' });
+  }
+});
+
+// PUT /api/saas/demo-requests/:id
+router.put('/demo-requests/:id', async (req, res) => {
+  try {
+    const status = ['New', 'Contacted', 'Converted'].includes(req.body.status) ? req.body.status : 'Contacted';
+    const pool = getPool();
+    await pool.query('UPDATE demo_requests SET status = ? WHERE id = ?', [status, req.params.id]);
+    res.json({ message: `Lead marked as ${status}.` });
+  } catch (err) {
+    res.status(500).json({ message: 'Could not update lead.' });
+  }
+});
+
 module.exports = router;

@@ -306,6 +306,30 @@ tr:hover td{background:rgba(37,99,235,.03)}
 
     <div class="cards-mobile" id="companiesCards"></div>
   </section>
+
+  <!-- Landing Page Demo Leads / Inquiries -->
+  <section class="panel" style="margin-top:22px">
+    <div class="panel-head">
+      <div class="panel-title">Landing Page Demo Leads &amp; Inquiries</div>
+      <button class="btn btn-sm" onclick="loadDemoLeads()">↻ Refresh Leads</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Contact</th>
+            <th>Company &amp; Team Size</th>
+            <th>Message</th>
+            <th>Status</th>
+            <th>Submitted</th>
+          </tr>
+        </thead>
+        <tbody id="leadsTbody">
+          <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px">Loading leads...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
 </main>
 
 <!-- Create Company Modal -->
@@ -554,7 +578,47 @@ async function toggleStatus(id, nextStatus) {
       body: JSON.stringify({ status: nextStatus })
     });
     showToast(`Company status updated to ${nextStatus}`);
-    loadCompanies();
+    async function loadDemoLeads() {
+  const tbody = document.getElementById('leadsTbody');
+  if (!tbody) return;
+  try {
+    const { leads } = await api('/api/saas/demo-requests');
+    if (!leads || !leads.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:22px">No landing page demo requests yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = leads.map(l => `
+      <tr>
+        <td><strong>${escHtml(l.full_name)}</strong><br/><span style="font-size:12px;color:var(--muted)">${escHtml(l.email)} ${l.phone ? '· ' + escHtml(l.phone) : ''}</span></td>
+        <td><strong>${escHtml(l.company_name || '—')}</strong><br/><span style="font-size:12px;color:var(--muted)">Team: ${escHtml(l.team_size || '1-25')}</span></td>
+        <td style="max-width:260px;font-size:12.5px">${escHtml(l.message || 'Demo Request')}</td>
+        <td>
+          <select class="select" style="padding:4px 8px;font-size:12px" onchange="updateLeadStatus(${l.id}, this.value)">
+            ${['New', 'Contacted', 'Converted'].map(s => `<option ${l.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+          </select>
+        </td>
+        <td style="font-size:12px;color:var(--muted)">${String(l.created_at || '').slice(0, 10)}</td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--red)">${escHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function updateLeadStatus(id, status) {
+  try {
+    const res = await api(`/api/saas/demo-requests/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status })
+    });
+    showToast(res.message || 'Lead updated');
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+loadCompanies();
+loadDemoLeads();
   } catch (err) {
     showToast(err.message);
   }
@@ -588,7 +652,47 @@ async function handleCreateCompany(e) {
     });
     showToast(res.message || 'Company created!');
     closeCreateModal();
-    loadCompanies();
+    async function loadDemoLeads() {
+  const tbody = document.getElementById('leadsTbody');
+  if (!tbody) return;
+  try {
+    const { leads } = await api('/api/saas/demo-requests');
+    if (!leads || !leads.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:22px">No landing page demo requests yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = leads.map(l => `
+      <tr>
+        <td><strong>${escHtml(l.full_name)}</strong><br/><span style="font-size:12px;color:var(--muted)">${escHtml(l.email)} ${l.phone ? '· ' + escHtml(l.phone) : ''}</span></td>
+        <td><strong>${escHtml(l.company_name || '—')}</strong><br/><span style="font-size:12px;color:var(--muted)">Team: ${escHtml(l.team_size || '1-25')}</span></td>
+        <td style="max-width:260px;font-size:12.5px">${escHtml(l.message || 'Demo Request')}</td>
+        <td>
+          <select class="select" style="padding:4px 8px;font-size:12px" onchange="updateLeadStatus(${l.id}, this.value)">
+            ${['New', 'Contacted', 'Converted'].map(s => `<option ${l.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+          </select>
+        </td>
+        <td style="font-size:12px;color:var(--muted)">${String(l.created_at || '').slice(0, 10)}</td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--red)">${escHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function updateLeadStatus(id, status) {
+  try {
+    const res = await api(`/api/saas/demo-requests/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status })
+    });
+    showToast(res.message || 'Lead updated');
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+loadCompanies();
+loadDemoLeads();
   } catch (err) {
     showToast(err.message);
   } finally {
@@ -629,7 +733,47 @@ async function handleEditCompany(e) {
     });
     showToast('Company updated!');
     closeEditModal();
-    loadCompanies();
+    async function loadDemoLeads() {
+  const tbody = document.getElementById('leadsTbody');
+  if (!tbody) return;
+  try {
+    const { leads } = await api('/api/saas/demo-requests');
+    if (!leads || !leads.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:22px">No landing page demo requests yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = leads.map(l => `
+      <tr>
+        <td><strong>${escHtml(l.full_name)}</strong><br/><span style="font-size:12px;color:var(--muted)">${escHtml(l.email)} ${l.phone ? '· ' + escHtml(l.phone) : ''}</span></td>
+        <td><strong>${escHtml(l.company_name || '—')}</strong><br/><span style="font-size:12px;color:var(--muted)">Team: ${escHtml(l.team_size || '1-25')}</span></td>
+        <td style="max-width:260px;font-size:12.5px">${escHtml(l.message || 'Demo Request')}</td>
+        <td>
+          <select class="select" style="padding:4px 8px;font-size:12px" onchange="updateLeadStatus(${l.id}, this.value)">
+            ${['New', 'Contacted', 'Converted'].map(s => `<option ${l.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+          </select>
+        </td>
+        <td style="font-size:12px;color:var(--muted)">${String(l.created_at || '').slice(0, 10)}</td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--red)">${escHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function updateLeadStatus(id, status) {
+  try {
+    const res = await api(`/api/saas/demo-requests/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status })
+    });
+    showToast(res.message || 'Lead updated');
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+loadCompanies();
+loadDemoLeads();
   } catch (err) {
     showToast(err.message);
   } finally {
@@ -638,7 +782,47 @@ async function handleEditCompany(e) {
   }
 }
 
+async function loadDemoLeads() {
+  const tbody = document.getElementById('leadsTbody');
+  if (!tbody) return;
+  try {
+    const { leads } = await api('/api/saas/demo-requests');
+    if (!leads || !leads.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:22px">No landing page demo requests yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = leads.map(l => `
+      <tr>
+        <td><strong>${escHtml(l.full_name)}</strong><br/><span style="font-size:12px;color:var(--muted)">${escHtml(l.email)} ${l.phone ? '· ' + escHtml(l.phone) : ''}</span></td>
+        <td><strong>${escHtml(l.company_name || '—')}</strong><br/><span style="font-size:12px;color:var(--muted)">Team: ${escHtml(l.team_size || '1-25')}</span></td>
+        <td style="max-width:260px;font-size:12.5px">${escHtml(l.message || 'Demo Request')}</td>
+        <td>
+          <select class="select" style="padding:4px 8px;font-size:12px" onchange="updateLeadStatus(${l.id}, this.value)">
+            ${['New', 'Contacted', 'Converted'].map(s => `<option ${l.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+          </select>
+        </td>
+        <td style="font-size:12px;color:var(--muted)">${String(l.created_at || '').slice(0, 10)}</td>
+      </tr>
+    `).join('');
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--red)">${escHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function updateLeadStatus(id, status) {
+  try {
+    const res = await api(`/api/saas/demo-requests/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status })
+    });
+    showToast(res.message || 'Lead updated');
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
 loadCompanies();
+loadDemoLeads();
 </script>
 </body>
 </html>

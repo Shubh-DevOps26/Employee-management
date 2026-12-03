@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HR Suite · Recruitment, Onboarding, Holidays, Policies, Helpdesk &amp; Audit</title>
+<style>
+:root{
+  --bg:#f4f7fb;--panel:#ffffff;--soft:#eef2f7;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;
+  --primary:#2563eb;--primary-soft:#eff6ff;--green:#16a34a;--green-soft:#dcfce7;
+  --amber:#d97706;--amber-soft:#fef3c7;--red:#dc2626;--red-soft:#fee2e2;
+  --purple:#7c3aed;--purple-soft:#f3e8ff;--shadow:0 8px 24px rgba(15,23,42,.06);
+}
+[data-theme="dark"]{
+  --bg:#0d1117;--panel:#161b22;--soft:#21262d;--text:#f0f6fc;--muted:#8b949e;--line:#30363d;
+  --primary:#3b82f6;--primary-soft:rgba(59,130,246,.16);--green:#22c55e;--green-soft:rgba(34,197,94,.16);
+  --amber:#f59e0b;--amber-soft:rgba(245,158,11,.16);--red:#ef4444;--red-soft:rgba(239,68,68,.16);
+  --purple:#a855f7;--purple-soft:rgba(168,85,247,.16);--shadow:0 12px 28px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.layout{display:grid;grid-template-columns:68px 1fr;min-height:100vh}
+.layout.emp-mode{grid-template-columns:1fr}
+.layout.emp-mode .side{display:none}
+.side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:14px 8px;gap:8px;position:sticky;top:0;height:100vh}
+.side-logo{width:40px;height:40px;border-radius:11px;background:var(--primary);color:#fff;font-weight:800;display:grid;place-items:center;margin-bottom:8px;overflow:hidden}
+.side-logo img{width:100%;height:100%;object-fit:cover;background:#fff}
+.nav{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;color:var(--muted);text-decoration:none;border:none;background:none;cursor:pointer;font-size:18px;transition:.15s}
+.nav:hover, .nav.active{background:var(--primary-soft);color:var(--primary)}
+.spacer{flex:1}
+
+.main{padding:22px 26px;max-width:1360px;width:100%;margin:0 auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.ws-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-size:11.5px;font-weight:700;margin-bottom:6px}
+.topbar h1{font-size:24px;font-weight:800;letter-spacing:-.02em}
+.topbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;font-family:inherit;transition:.15s}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.sm{padding:6px 10px;font-size:12px;border-radius:8px}
+.btn.ok{background:var(--green-soft);color:var(--green);border-color:rgba(22,163,74,.25)}
+.btn.bad{background:var(--red-soft);color:var(--red);border-color:rgba(220,38,38,.25)}
+
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:18px;scrollbar-width:none}
+.tab{padding:9px 15px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit}
+.tab.active{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.22)}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.panel-head h2{font-size:17px;font-weight:800}
+
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:11px 12px;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:var(--soft);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.b-ok{background:var(--green-soft);color:var(--green)}
+.b-warn{background:var(--amber-soft);color:var(--amber)}
+.b-bad{background:var(--red-soft);color:var(--red)}
+.b-info{background:var(--primary-soft);color:var(--primary)}
+.b-purple{background:var(--purple-soft);color:var(--purple)}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg)}
+.empty{text-align:center;color:var(--muted);padding:34px 16px;font-size:13.5px}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);z-index:100;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:100%;max-width:480px;padding:22px;box-shadow:var(--shadow)}
+.m-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.m-head h3{font-size:17px;font-weight:800}
+.fg{margin-bottom:12px}
+.fg label{display:block;font-size:12px;font-weight:600;margin-bottom:4px;color:var(--muted)}
+.fg input, .fg select, .fg textarea{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:13.5px;font-family:inherit}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--text);color:var(--panel);padding:10px 15px;border-radius:10px;font-size:13px;font-weight:600;display:none;z-index:200}
+.toast.show{display:block}
+
+@media(max-width:860px){
+  .layout{grid-template-columns:1fr}
+  .side{display:none}
+  .main{padding:16px 14px}
+  .grid-2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="layout" id="appShell">
+  <aside class="side">
+    <div class="side-logo" id="sideBrand">W</div>
+    <a class="nav" href="/dashboard" title="Dashboard">📊</a>
+    <a class="nav" href="/attendance" title="Attendance">📅</a>
+    <a class="nav" href="/leaves" title="Leaves">🌴</a>
+    <a class="nav" href="/payroll" title="Payroll">💰</a>
+    <a class="nav" href="/operations" title="Operations Suite">⚙️</a>
+    <a class="nav active" href="/hr-suite" title="HR Lifecycle & Helpdesk">💼</a>
+    <a class="nav" href="/engage" title="Team Hub">💬</a>
+    <a class="nav" href="/portal" title="Employee Portal">👤</a>
+    <div class="spacer"></div>
+    <button class="nav" onclick="toggleTheme()" title="Toggle Theme">🌓</button>
+    <a class="nav" href="/logout" title="Logout" style="color:var(--red)">🚪</a>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="ws-chip" id="wsChip">🏢 Loading Workspace...</div>
+        <h1>HR Lifecycle, Holidays &amp; Helpdesk</h1>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn sm" href="/portal">‹ Portal</a>
+        <a class="btn sm" href="/operations">Operations Suite ›</a>
+        <button class="btn sm" onclick="toggleTheme()">🌓</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab admin-only active" data-tab="recruitment" onclick="switchTab('recruitment')">💼 Recruitment (ATS)</button>
+      <button class="tab" data-tab="checklists" onclick="switchTab('checklists')">📋 Onboarding / Offboarding</button>
+      <button class="tab" data-tab="holidays" onclick="switchTab('holidays')">📅 Holidays &amp; Policies</button>
+      <button class="tab" data-tab="tickets" onclick="switchTab('tickets')">🎫 HR Helpdesk</button>
+      <button class="tab admin-strict" data-tab="audit" onclick="switchTab('audit')">🛡️ Audit Logs</button>
+    </div>
+
+    <!-- 7. RECRUITMENT / ATS -->
+    <section class="panel" id="pane-recruitment">
+      <div class="panel-head">
+        <h2>Job Openings &amp; Candidate Pipeline (ATS)</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn sm" onclick="openModal('jobModal')">+ Post Job Opening</button>
+          <button class="btn primary sm" onclick="openModal('candModal')">+ Add Candidate</button>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:16px">
+        <div class="card">
+          <h3 style="font-size:14.5px;margin-bottom:10px">Active Job Openings</h3>
+          <div id="jobsList">Loading...</div>
+        </div>
+        <div class="card">
+          <h3 style="font-size:14.5px;margin-bottom:10px">Candidate Pipeline (1-Click Hire)</h3>
+          <div class="table-wrap" id="candsTable">Loading...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. ONBOARDING / OFFBOARDING -->
+    <section class="panel" id="pane-checklists" style="display:none">
+      <div class="panel-head">
+        <h2>Onboarding &amp; Offboarding Checklists</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap" class="admin-only">
+          <button class="btn sm" onclick="openModal('tmplModal')">⚡ Apply Standard Template</button>
+          <button class="btn primary sm" onclick="openModal('chkModal')">+ Add Task</button>
+        </div>
+      </div>
+      <div class="table-wrap" id="checklistsTable">Loading...</div>
+    </section>
+
+    <!-- 9. HOLIDAYS & POLICIES -->
+    <section class="panel" id="pane-holidays" style="display:none">
+      <div class="panel-head">
+        <h2>Company Holiday Calendar &amp; Policy Hub</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap" class="admin-only">
+          <button class="btn sm" onclick="openModal('holidayModal')">+ Add Holiday</button>
+          <button class="btn primary sm" onclick="openModal('policyModal')">+ Publish Policy</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="font-size:14.5px;margin-bottom:10px">Official Holiday Calendar</h3>
+          <div id="holidaysList">Loading...</div>
+        </div>
+        <div class="card">
+          <h3 style="font-size:14.5px;margin-bottom:10px">HR &amp; Workplace Policies</h3>
+          <div id="policiesList">Loading...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. HELPDESK TICKETS -->
+    <section class="panel" id="pane-tickets" style="display:none">
+      <div class="panel-head">
+        <h2>HR &amp; IT Support Helpdesk</h2>
+        <button class="btn primary sm" onclick="openModal('ticketModal')">+ Raise Support Ticket</button>
+      </div>
+      <div class="table-wrap" id="ticketsTable">Loading...</div>
+    </section>
+
+    <!-- 11. AUDIT LOGS (ADMIN ONLY) -->
+    <section class="panel" id="pane-audit" style="display:none">
+      <div class="panel-head">
+        <h2>Security &amp; Activity Audit Trail</h2>
+        <input id="auditSearch" placeholder="Search actor, action, details..." oninput="loadAuditLogs()" style="padding:8px 12px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:13px" />
+      </div>
+      <div class="table-wrap" id="auditTable">Loading...</div>
+    </section>
+  </main>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="jobModal">
+  <div class="modal">
+    <div class="m-head"><h3>Publish Job Opening</h3><button class="btn sm" onclick="closeModal('jobModal')">×</button></div>
+    <form onsubmit="submitJob(event)">
+      <div class="fg"><label>Role / Job Title *</label><input id="j_title" required placeholder="e.g. Full-Stack Node.js Engineer" /></div>
+      <div class="grid-2">
+        <div class="fg"><label>Department</label><input id="j_dept" value="Engineering" /></div>
+        <div class="fg"><label>Openings</label><input type="number" id="j_open" value="1" min="1" /></div>
+      </div>
+      <div class="grid-2">
+        <div class="fg"><label>Type</label><select id="j_type"><option>Full-Time</option><option>Part-Time</option><option>Internship</option><option>Contract</option></select></div>
+        <div class="fg"><label>Location</label><input id="j_loc" value="Hybrid / Remote" /></div>
+      </div>
+      <button class="btn primary" style="width:100%" type="submit">Publish Job</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="candModal">
+  <div class="modal">
+    <div class="m-head"><h3>Add Candidate</h3><button class="btn sm" onclick="closeModal('candModal')">×</button></div>
+    <form onsubmit="submitCandidate(event)">
+      <div class="fg"><label>Job Opening *</label><select id="c_job" required></select></div>
+      <div class="fg"><label>Full Name *</label><input id="c_name" required /></div>
+      <div class="grid-2">
+        <div class="fg"><label>Email *</label><input type="email" id="c_email" required /></div>
+        <div class="fg"><label>Phone</label><input id="c_phone" /></div>
+      </div>
+      <div class="fg"><label>Experience</label><input id="c_exp" value="2-4 yrs" /></div>
+      <button class="btn primary" style="width:100%" type="submit">Add Candidate</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="tmplModal">
+  <div class="modal">
+    <div class="m-head"><h3>Apply Checklist Template</h3><button class="btn sm" onclick="closeModal('tmplModal')">×</button></div>
+    <form onsubmit="submitTemplate(event)">
+      <div class="fg"><label>Employee *</label><select id="tm_emp" class="emp-select" required></select></div>
+      <div class="fg"><label>Checklist Type</label><select id="tm_type"><option>Onboarding</option><option>Offboarding</option></select></div>
+      <button class="btn primary" style="width:100%" type="submit">Generate Standard Tasks</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="chkModal">
+  <div class="modal">
+    <div class="m-head"><h3>Add Custom Checklist Task</h3><button class="btn sm" onclick="closeModal('chkModal')">×</button></div>
+    <form onsubmit="submitChecklist(event)">
+      <div class="fg"><label>Employee *</label><select id="ck_emp" class="emp-select" required></select></div>
+      <div class="grid-2">
+        <div class="fg"><label>Type</label><select id="ck_type"><option>Onboarding</option><option>Offboarding</option></select></div>
+        <div class="fg"><label>Category</label><input id="ck_cat" value="HR" /></div>
+      </div>
+      <div class="fg"><label>Task Title *</label><input id="ck_title" required placeholder="e.g. Collect Signed NDA" /></div>
+      <button class="btn primary" style="width:100%" type="submit">Add Task</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="holidayModal">
+  <div class="modal">
+    <div class="m-head"><h3>Add Holiday</h3><button class="btn sm" onclick="closeModal('holidayModal')">×</button></div>
+    <form onsubmit="submitHoliday(event)">
+      <div class="fg"><label>Holiday Name *</label><input id="h_title" required placeholder="e.g. Republic Day / Diwali" /></div>
+      <div class="grid-2">
+        <div class="fg"><label>Date *</label><input type="date" id="h_date" required /></div>
+        <div class="fg"><label>Type</label><select id="h_type"><option>Public</option><option>Optional</option><option>Company</option></select></div>
+      </div>
+      <button class="btn primary" style="width:100%" type="submit">Save Holiday</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="policyModal">
+  <div class="modal">
+    <div class="m-head"><h3>Publish Company Policy</h3><button class="btn sm" onclick="closeModal('policyModal')">×</button></div>
+    <form onsubmit="submitPolicy(event)">
+      <div class="fg"><label>Policy Title *</label><input id="p_title" required placeholder="e.g. Work From Home Policy 2026" /></div>
+      <div class="fg"><label>Category</label><input id="p_cat" value="Leave & Attendance" /></div>
+      <div class="fg"><label>Summary / Rules *</label><textarea id="p_sum" rows="3" required></textarea></div>
+      <div class="fg"><label>Document Link (Optional URL)</label><input id="p_url" placeholder="https://..." /></div>
+      <button class="btn primary" style="width:100%" type="submit">Publish Policy</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="ticketModal">
+  <div class="modal">
+    <div class="m-head"><h3>Raise Support Ticket</h3><button class="btn sm" onclick="closeModal('ticketModal')">×</button></div>
+    <form onsubmit="submitTicket(event)">
+      <div class="fg admin-only"><label>Employee (Admin/HR)</label><select id="tk_emp" class="emp-select"></select></div>
+      <div class="fg"><label>Subject *</label><input id="tk_sub" required placeholder="e.g. Payslip Tax Deduction Query" /></div>
+      <div class="grid-2">
+        <div class="fg"><label>Department</label><select id="tk_cat"><option>HR</option><option>Payroll</option><option>IT</option><option>Facilities</option><option>Other</option></select></div>
+        <div class="fg"><label>Priority</label><select id="tk_pri"><option>Low</option><option selected>Medium</option><option>High</option></select></div>
+      </div>
+      <div class="fg"><label>Description *</label><textarea id="tk_desc" rows="3" required></textarea></div>
+      <button class="btn primary" style="width:100%" type="submit">Submit Ticket</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="replyTicketModal">
+  <div class="modal">
+    <div class="m-head"><h3>Respond to Ticket</h3><button class="btn sm" onclick="closeModal('replyTicketModal')">×</button></div>
+    <form onsubmit="submitTicketReply(event)">
+      <input type="hidden" id="rtk_id" />
+      <div class="fg"><label>Status</label><select id="rtk_status"><option>In Progress</option><option>Resolved</option><option>Closed</option></select></div>
+      <div class="fg"><label>Reply Message *</label><textarea id="rtk_reply" rows="3" required></textarea></div>
+      <button class="btn primary" style="width:100%" type="submit">Send Reply &amp; Update</button>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toastBox"></div>
+
+<script src="/js/common.js"></script>
+<script>
+let currentUser = {};
+let isPriv = false;
+let isAdminOnly = false;
+
+document.documentElement.dataset.theme = localStorage.getItem('edm_theme') || 'light';
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem('edm_theme', next);
+}
+function toast(msg) {
+  const el = document.getElementById('toastBox');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2800);
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  ['recruitment', 'checklists', 'holidays', 'tickets', 'audit'].forEach(t => {
+    document.getElementById('pane-' + t).style.display = t === tab ? 'block' : 'none';
+  });
+  if (tab === 'recruitment') loadRecruitment();
+  if (tab === 'checklists') loadChecklists();
+  if (tab === 'holidays') loadHolidaysAndPolicies();
+  if (tab === 'tickets') loadTickets();
+  if (tab === 'audit') loadAuditLogs();
+}
+
+async function init() {
+  try {
+    const me = await api('/api/auth/me');
+    currentUser = me.user || {};
+    isPriv = ['admin', 'hr', 'super_admin'].includes(currentUser.role);
+    isAdminOnly = ['admin', 'super_admin'].includes(currentUser.role);
+    if (!isPriv) {
+      document.getElementById('appShell').classList.add('emp-mode');
+      document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+    }
+    if (!isAdminOnly) {
+      document.querySelectorAll('.admin-strict').forEach(el => el.style.display = 'none');
+    }
+    document.getElementById('wsChip').textContent = `🏢 ${currentUser.company_name || 'Organization'} · ${currentUser.company_code || 'COMP01'}`;
+    if (currentUser.company_logo) {
+      document.getElementById('sideBrand').innerHTML = `<img src="${esc(currentUser.company_logo)}" alt="Logo" />`;
+    }
+    const { employees } = await api('/api/ops/employees-mini');
+    const opts = '<option value="">-- Select Employee --</option>' +
+      (employees || []).map(e => `<option value="${e.id}">${esc(e.full_name)} (${esc(e.emp_code)})</option>`).join('');
+    document.querySelectorAll('.emp-select').forEach(sel => sel.innerHTML = opts);
+  } catch (err) { toast(err.message); }
+
+  const p = new URLSearchParams(location.search).get('tab');
+  const defTab = isPriv ? 'recruitment' : 'holidays';
+  const target = (['recruitment', 'checklists', 'holidays', 'tickets', 'audit'].includes(p))
+    ? ((p === 'recruitment' && !isPriv) || (p === 'audit' && !isAdminOnly) ? defTab : p)
+    : defTab;
+  switchTab(target);
+}
+
+/* 7. RECRUITMENT */
+async function loadRecruitment() {
+  if (!isPriv) return;
+  try {
+    const [{ jobs }, { candidates }] = await Promise.all([api('/api/hr/jobs'), api('/api/hr/candidates')]);
+    document.getElementById('c_job').innerHTML = (jobs || []).map(j => `<option value="${j.id}">${esc(j.title)} (${esc(j.department)})</option>`).join('');
+    document.getElementById('jobsList').innerHTML = jobs.length ? jobs.map(j => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)">
+        <div><strong>${esc(j.title)}</strong> <span class="badge ${j.status === 'Open' ? 'b-ok' : 'b-bad'}">${esc(j.status)}</span><br/>
+        <small style="color:var(--muted)">${esc(j.department)} · ${esc(j.location)} · ${j.candidate_count || 0} applicants</small></div>
+        <button class="btn sm bad" onclick="deleteJob(${j.id})">×</button>
+      </div>`).join('') : '<div class="empty">No job openings posted yet.</div>';
+
+    document.getElementById('candsTable').innerHTML = candidates.length ? `<table><thead><tr><th>Candidate</th><th>Role</th><th>Stage</th><th>Action</th></tr></thead><tbody>` +
+      candidates.map(c => `<tr>
+        <td><strong>${esc(c.full_name)}</strong><br/><small style="color:var(--muted)">${esc(c.email)}</small></td>
+        <td>${esc(c.job_title)}</td>
+        <td><select onchange="updateCandStage(${c.id},this.value)" ${c.hired_employee_id ? 'disabled' : ''} style="padding:4px 7px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:12px">
+          ${['Applied', 'Screening', 'Interview', 'Offered', 'Hired', 'Rejected'].map(s => `<option ${c.stage === s ? 'selected' : ''}>${s}</option>`).join('')}
+        </select></td>
+        <td style="display:flex;gap:5px;flex-wrap:wrap">
+          ${!c.hired_employee_id ? `<button class="btn sm ok" onclick="hireCandidate(${c.id})">🎉 Hire</button>` : '<span class="badge b-ok">Employee ✓</span>'}
+          <button class="btn sm bad" onclick="deleteCand(${c.id})">×</button>
+        </td>
+      </tr>`).join('') + '</tbody></table>' : '<div class="empty">No candidates added yet.</div>';
+  } catch (err) { toast(err.message); }
+}
+async function submitJob(e) {
+  e.preventDefault();
+  try {
+    const r = await api('/api/hr/jobs', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: document.getElementById('j_title').value,
+        department: document.getElementById('j_dept').value,
+        openings: document.getElementById('j_open').value,
+        employment_type: document.getElementById('j_type').value,
+        location: document.getElementById('j_loc').value
+      })
+    });
+    toast(r.message); closeModal('jobModal'); e.target.reset(); loadRecruitment();
+  } catch (err) { toast(err.message); }
+}
+async function submitCandidate(e) {
+  e.preventDefault();
+  try {
+    const r = await api('/api/hr/candidates', {
+      method: 'POST',
+      body: JSON.stringify({
+        job_id: document.getElementById('c_job').value,
+        full_name: document.getElementById('c_name').value,
+        email: document.getElementById('c_email').value,
+        phone: document.getElementById('c_phone').value,
+        experience: document.getElementById('c_exp').value
+      })
+    });
+    toast(r.message); closeModal('candModal'); e.target.reset(); loadRecruitment();
+  } catch (err) { toast(err.message); }
+}
+async function updateCandStage(id, stage) { await api(`/api/hr/candidates/${id}`, { method: 'PUT', body: JSON.stringify({ stage }) }); toast('Stage updated'); }
+async function hireCandidate(id) {
+  try { const r = await api(`/api/hr/candidates/${id}/hire`, { method: 'POST', body: JSON.stringify({ salary: 45000 }) }); toast(r.message); loadRecruitment(); } catch (err) { toast(err.message); }
+}
+async function deleteJob(id) { await api(`/api/hr/jobs/${id}`, { method: 'DELETE' }); loadRecruitment(); }
+async function deleteCand(id) { await api(`/api/hr/candidates/${id}`, { method: 'DELETE' }); loadRecruitment(); }
+
+/* 8. CHECKLISTS */
+async function loadChecklists() {
+  const wrap = document.getElementById('checklistsTable');
+  try {
+    const { checklists } = await api('/api/hr/checklists');
+    if (!checklists.length) { wrap.innerHTML = '<div class="empty">No onboarding/offboarding checklists yet.</div>'; return; }
+    wrap.innerHTML = `<table><thead><tr><th>Done</th><th>Employee</th><th>Type</th><th>Task</th><th>Category</th>${isPriv ? '<th></th>' : ''}</tr></thead><tbody>` +
+      checklists.map(c => `<tr>
+        <td><input type="checkbox" ${c.is_completed ? 'checked' : ''} onchange="toggleChk(${c.id})" style="width:17px;height:17px;cursor:pointer" /></td>
+        <td><strong>${esc(c.employee_name)}</strong></td>
+        <td><span class="badge ${c.checklist_type === 'Onboarding' ? 'b-info' : 'b-warn'}">${esc(c.checklist_type)}</span></td>
+        <td style="${c.is_completed ? 'text-decoration:line-through;color:var(--muted)' : ''}">${esc(c.task_title)}</td>
+        <td>${esc(c.category)}</td>
+        ${isPriv ? `<td><button class="btn sm bad" onclick="deleteChk(${c.id})">×</button></td>` : ''}
+      </tr>`).join('') + '</tbody></table>';
+  } catch (err) { wrap.innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
+}
+async function submitTemplate(e) {
+  e.preventDefault();
+  try {
+    const r = await api('/api/hr/checklists/template', {
+      method: 'POST',
+      body: JSON.stringify({ employee_id: document.getElementById('tm_emp').value, checklist_type: document.getElementById('tm_type').value })
+    });
+    toast(r.message); closeModal('tmplModal'); loadChecklists();
+  } catch (err) { toast(err.message); }
+}
+async function submitChecklist(e) {
+  e.preventDefault();
+  try {
+    const r = await api('/api/hr/checklists', {
+      method: 'POST',
+      body: JSON.stringify({
+        employee_id: document.getElementById('ck_emp').value,
+        checklist_type: document.getElementById('ck_type').value,
+        category: document.getElementById('ck_cat').value,
+        task_title: document.getElementById('ck_title').value
+      })
+    });
+    toast(r.message); closeModal('chkModal'); e.target.reset(); loadChecklists();
+  } catch (err) { toast(err.message); }
+}
+async function toggleChk(id) { await api(`/api/hr/checklists/${id}/toggle`, { method: 'PUT' }); loadChecklists(); }
+async function deleteChk(id) { await api(`/api/hr/checklists/${id}`, { method: 'DELETE' }); loadChecklists(); }
+
+/* 9. HOLIDAYS & POLICIES */
+async function loadHolidaysAndPolicies() {
+  try {
+    const [{ holidays }, { policies }] = await Promise.all([api('/api/hr/holidays'), api('/api/hr/policies')]);
+    document.getElementById('holidaysList').innerHTML = holidays.length ? holidays.map(h => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)">
+        <div><strong>${esc(h.title)}</strong><br/><small style="color:var(--muted)">${String(h.holiday_date).slice(0, 10)} · ${esc(h.holiday_type)}</small></div>
+        ${isPriv ? `<button class="btn sm bad" onclick="deleteHoliday(${h.id})">×</button>` : ''}
+      </div>`).join('') : '<div class="empty">No company holidays added yet.</div>';
+
+    document.getElementById('policiesList').innerHTML = policies.length ? policies.map(p => `
+      <div style="padding:10px 0;border-bottom:1px solid var(--line)">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>${esc(p.title)}</strong>
+          <div style="display:flex;gap:6px;align-items:center">
+            <span class="badge b-info">${esc(p.category)}</span>
+            ${isPriv ? `<button class="btn sm bad" onclick="deletePolicy(${p.id})">×</button>` : ''}
+          </div>
+        </div>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:4px">${esc(p.summary)}</div>
+        ${p.doc_url ? `<a href="${esc(p.doc_url)}" target="_blank" style="font-size:12px">Open Policy Document ↗</a>` : ''}
+      </div>`).join('') : '<div class="empty">No company policies published yet.</div>';
+  } catch (err) { toast(err.message); }
+}
+async function submitHoliday(e) {
+  e.preventDefault();
+  try {
+    const r = await api('/api/hr/holidays', {
+      method: 'POST',
+      body: JSON.stringify({ title: document.getElementById('h_title').value, holiday_date: document.getElementById('h_date').value, holiday_type: document.getElementById('h_type').value })
+    });
+    toast(r.message); closeModal('holidayModal'); e.target.reset(); loadHolidaysAndPolicies();
+  } catch (err) { toast(err.message); }
+}
+async function submitPolicy(e) {
+  e.preventDefault();
+  try {
+    const r = await api('/api/hr/policies', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: document.getElementById('p_title').value,
+        category: document.getElementById('p_cat').value,
+        summary: document.getElementById('p_sum').value,
+        doc_url: document.getElementById('p_url').value
+      })
+    });
+    toast(r.message); closeModal('policyModal'); e.target.reset(); loadHolidaysAndPolicies();
+  } catch (err) { toast(err.message); }
+}
+async function deleteHoliday(id) { await api(`/api/hr/holidays/${id}`, { method: 'DELETE' }); loadHolidaysAndPolicies(); }
+async function deletePolicy(id) { await api(`/api/hr/policies/${id}`, { method: 'DELETE' }); loadHolidaysAndPolicies(); }
+
+/* 10. TICKETS */
+async function loadTickets() {
+  const wrap = document.getElementById('ticketsTable');
+  try {
+    const { tickets } = await api('/api/hr/tickets');
+    if (!tickets.length) { wrap.innerHTML = '<div class="empty">No support tickets yet.</div>'; return; }
+    wrap.innerHTML = `<table><thead><tr><th>Employee</th><th>Subject</th><th>Dept / Priority</th><th>HR Reply</th><th>Status</th>${isPriv ? '<th>Action</th>' : ''}</tr></thead><tbody>` +
+      tickets.map(t => `<tr>
+        <td><strong>${esc(t.employee_name)}</strong></td>
+        <td><strong>${esc(t.subject)}</strong><br/><small style="color:var(--muted)">${esc(t.description)}</small></td>
+        <td>${esc(t.category)} · ${esc(t.priority)}</td>
+        <td>${t.admin_reply ? `<div>${esc(t.admin_reply)}</div><small style="color:var(--muted)">by ${esc(t.replied_by_name || 'HR')}</small>` : '—'}</td>
+        <td><span class="badge ${t.status === 'Resolved' || t.status === 'Closed' ? 'b-ok' : 'b-warn'}">${esc(t.status)}</span></td>
+        ${isPriv ? `<td><button class="btn sm primary" onclick="openTicketReply(${t.id})">Reply</button></td>` : ''}
+      </tr>`).join('') + '</tbody></table>';
+  } catch (err) { wrap.innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
+}
+async function submitTicket(e) {
+  e.preventDefault();
+  try {
+    const r = await api('/api/hr/tickets', {
+      method: 'POST',
+      body: JSON.stringify({
+        employee_id: document.getElementById('tk_emp').value || null,
+        subject: document.getElementById('tk_sub').value,
+        category: document.getElementById('tk_cat').value,
+        priority: document.getElementById('tk_pri').value,
+        description: document.getElementById('tk_desc').value
+      })
+    });
+    toast(r.message); closeModal('ticketModal'); e.target.reset(); loadTickets();
+  } catch (err) { toast(err.message); }
+}
+function openTicketReply(id) { document.getElementById('rtk_id').value = id; openModal('replyTicketModal'); }
+async function submitTicketReply(e) {
+  e.preventDefault();
+  const id = document.getElementById('rtk_id').value;
+  try {
+    const r = await api(`/api/hr/tickets/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status: document.getElementById('rtk_status').value, admin_reply: document.getElementById('rtk_reply').value })
+    });
+    toast(r.message); closeModal('replyTicketModal'); e.target.reset(); loadTickets();
+  } catch (err) { toast(err.message); }
+}
+
+/* 11. AUDIT LOGS */
+async function loadAuditLogs() {
+  if (!isAdminOnly) return;
+  const wrap = document.getElementById('auditTable');
+  try {
+    const q = document.getElementById('auditSearch').value || '';
+    const { logs } = await api(`/api/hr/audit-logs?q=${encodeURIComponent(q)}`);
+    if (!logs.length) { wrap.innerHTML = '<div class="empty">No audit activity logged yet.</div>'; return; }
+    wrap.innerHTML = `<table><thead><tr><th>Time</th><th>Actor</th><th>Role</th><th>Action</th><th>Entity</th><th>Details</th></tr></thead><tbody>` +
+      logs.map(l => `<tr>
+        <td style="white-space:nowrap;font-size:12px">${String(l.created_at).replace('T', ' ').slice(0, 19)}</td>
+        <td><strong>${esc(l.actor_name)}</strong></td>
+        <td><span class="badge b-purple">${esc(l.actor_role)}</span></td>
+        <td><code>${esc(l.action)}</code></td>
+        <td>${esc(l.entity_type)} ${l.entity_id ? '#' + esc(l.entity_id) : ''}</td>
+        <td>${esc(l.details || '—')}</td>
+      </tr>`).join('') + '</tbody></table>';
+  } catch (err) { wrap.innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
+}
+
+init();
+</script>
+</body>
+</html>

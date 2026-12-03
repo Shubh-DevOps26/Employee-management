@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Operations Suite · Tasks, Performance, Shifts, Expenses, Assets &amp; Advances</title>
+<style>
+:root{
+  --bg:#f4f7fb;--panel:#ffffff;--soft:#eef2f7;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;
+  --primary:#2563eb;--primary-soft:#eff6ff;--green:#16a34a;--green-soft:#dcfce7;
+  --amber:#d97706;--amber-soft:#fef3c7;--red:#dc2626;--red-soft:#fee2e2;
+  --purple:#7c3aed;--purple-soft:#f3e8ff;--shadow:0 8px 24px rgba(15,23,42,.06);
+}
+[data-theme="dark"]{
+  --bg:#0d1117;--panel:#161b22;--soft:#21262d;--text:#f0f6fc;--muted:#8b949e;--line:#30363d;
+  --primary:#3b82f6;--primary-soft:rgba(59,130,246,.16);--green:#22c55e;--green-soft:rgba(34,197,94,.16);
+  --amber:#f59e0b;--amber-soft:rgba(245,158,11,.16);--red:#ef4444;--red-soft:rgba(239,68,68,.16);
+  --purple:#a855f7;--purple-soft:rgba(168,85,247,.16);--shadow:0 12px 28px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.layout{display:grid;grid-template-columns:68px 1fr;min-height:100vh}
+.layout.emp-mode{grid-template-columns:1fr}
+.layout.emp-mode .side{display:none}
+.side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:14px 8px;gap:8px;position:sticky;top:0;height:100vh}
+.side-logo{width:40px;height:40px;border-radius:11px;background:var(--primary);color:#fff;font-weight:800;display:grid;place-items:center;margin-bottom:8px;overflow:hidden}
+.side-logo img{width:100%;height:100%;object-fit:cover;background:#fff}
+.nav{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;color:var(--muted);text-decoration:none;border:none;background:none;cursor:pointer;font-size:18px;transition:.15s}
+.nav:hover, .nav.active{background:var(--primary-soft);color:var(--primary)}
+.spacer{flex:1}
+
+.main{padding:22px 26px;max-width:1360px;width:100%;margin:0 auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.ws-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:var(--primary-soft);color:var(--primary);font-size:11.5px;font-weight:700;margin-bottom:6px}
+.topbar h1{font-size:24px;font-weight:800;letter-spacing:-.02em}
+.topbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text);font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;font-family:inherit;transition:.15s}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn.sm{padding:6px 10px;font-size:12px;border-radius:8px}
+.btn.ok{background:var(--green-soft);color:var(--green);border-color:rgba(22,163,74,.25)}
+.btn.bad{background:var(--red-soft);color:var(--red);border-color:rgba(220,38,38,.25)}
+
+.tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:18px;scrollbar-width:none}
+.tab{padding:9px 15px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;font-family:inherit}
+.tab.active{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.22)}
+
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.panel-head h2{font-size:17px;font-weight:800}
+
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;padding:11px 12px;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:var(--soft);border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.b-ok{background:var(--green-soft);color:var(--green)}
+.b-warn{background:var(--amber-soft);color:var(--amber)}
+.b-bad{background:var(--red-soft);color:var(--red)}
+.b-info{background:var(--primary-soft);color:var(--primary)}
+.b-purple{background:var(--purple-soft);color:var(--purple)}
+
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--bg)}
+.empty{text-align:center;color:var(--muted);padding:34px 16px;font-size:13.5px}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);z-index:100;display:none;align-items:center;justify-content:center;padding:16px}
+.modal-overlay.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;width:100%;max-width:480px;padding:22px;box-shadow:var(--shadow)}
+.m-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.m-head h3{font-size:17px;font-weight:800}
+.fg{margin-bottom:12px}
+.fg label{display:block;font-size:12px;font-weight:600;margin-bottom:4px;color:var(--muted)}
+.fg input, .fg select, .fg textarea{width:100%;padding:9px 11px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:13.5px;font-family:inherit}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--text);color:var(--panel);padding:10px 15px;border-radius:10px;font-size:13px;font-weight:600;display:none;z-index:200}
+.toast.show{display:block}
+
+@media(max-width:860px){
+  .layout{grid-template-columns:1fr}
+  .side{display:none}
+  .main{padding:16px 14px}
+  .grid-2{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="layout" id="appShell">
+  <aside class="side">
+    <div class="side-logo" id="sideBrand">W</div>
+    <a class="nav" href="/dashboard" title="Dashboard">📊</a>
+    <a class="nav" href="/attendance" title="Attendance">📅</a>
+    <a class="nav" href="/leaves" title="Leaves">🌴</a>
+    <a class="nav" href="/payroll" title="Payroll">💰</a>
+    <a class="nav active" href="/operations" title="Operations Suite">⚙️</a>
+    <a class="nav" href="/hr-suite" title="HR Lifecycle & Helpdesk">💼</a>
+    <a class="nav" href="/engage" title="Team Hub">💬</a>
+    <a class="nav" href="/portal" title="Employee Portal">👤</a>
+    <div class="spacer"></div>
+    <button class="nav" onclick="toggleTheme()" title="Toggle Theme">🌓</button>
+    <a class="nav" href="/logout" title="Logout" style="color:var(--red)">🚪</a>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <div class="ws-chip" id="wsChip">🏢 Loading Workspace...</div>
+        <h1>Workforce Operations Suite</h1>
+      </div>
+      <div class="topbar-actions">
+        <a class="btn sm" id="backPortalBtn" href="/portal">‹ Portal</a>
+        <a class="btn sm" id="goHrSuiteBtn" href="/hr-suite">HR &amp; Helpdesk ›</a>
+        <button class="btn sm" onclick="toggleTheme()">🌓</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="tasks" onclick="switchTab('tasks')">✅ Tasks &amp; Projects</button>
+      <button class="tab" data-tab="reviews" onclick="switchTab('reviews')">🎯 Performance &amp; OKRs</button>
+      <button class="tab" data-tab="shifts" onclick="switchTab('shifts')">⏰ Shifts &amp; Roster</button>
+      <button class="tab" data-tab="expenses" onclick="switchTab('expenses')">🧾 Expense Claims</button>
+      <button class="tab" data-tab="assets" onclick="switchTab('assets')">💻 Assets</button>
+      <button class="tab" data-tab="advances" onclick="switchTab('advances')">💳 Salary Advances</button>
+    </div>
+
+    <!-- 1. TASKS -->
+    <section class="panel" id="pane-tasks">
+      <div class="panel-head">
+        <h2>Tasks &amp; Project Tracker</h2>
+        <button class="btn primary sm admin-only" onclick="openModal('taskModal')">+ Assign Task</button>
+      </div>
+      <div class="table-wrap" id="tasksTable">Loading...</div>
+    </section>
+
+    <!-- 2. PERFORMANCE -->
+    <section class="panel" id="pane-reviews" style="display:none">
+      <div class="panel-head">
+        <h2>Performance Reviews &amp; OKRs</h2>
+        <button class="btn primary sm admin-only" onclick="openModal('reviewModal')">+ Initiate Review Goal</button>
+      </div>
+      <div class="table-wrap" id="reviewsTable">Loading...</div>
+    </section>
+
+    <!-- 3. SHIFTS -->
+    <section class="panel" id="pane-shifts" style="display:none">
+      <div class="panel-head">
+        <h2>Shift &amp; Roster Schedule</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap" class="admin-only">
+          <button class="btn sm" onclick="openModal('shiftModal')">+ New Shift Template</button>
+          <button class="btn primary sm" onclick="openModal('assignShiftModal')">+ Assign Shift</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="font-size:14.5px;margin-bottom:10px">Company Shift Templates</h3>
+          <div id="shiftTemplatesList">Loading...</div>
+        </div>
+        <div class="card">
+          <h3 style="font-size:14.5px;margin-bottom:10px">Active Employee Roster</h3>
+          <div class="table-wrap" id="shiftRosterTable">Loading...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. EXPENSES -->
+    <section class="panel" id="pane-expenses" style="display:none">
+      <div class="panel-head">
+        <h2>Expense &amp; Reimbursement Claims</h2>
+        <button class="btn primary sm" onclick="openModal('expenseModal')">+ Submit Expense</button>
+      </div>
+      <div class="table-wrap" id="expensesTable">Loading...</div>
+    </section>
+
+    <!-- 5. ASSETS -->
+    <section class="panel" id="pane-assets" style="display:none">
+      <div class="panel-head">
+        <h2>Company IT &amp; Hardware Assets</h2>
+        <button class="btn primary sm admin-only" onclick="openModal('assetModal')">+ Add / Assign Asset</button>
+      </div>
+      <div class="table-wrap" id="assetsTable">Loading...</div>
+    </section>
+
+    <!-- 6. SALARY ADVANCES -->
+    <section class="panel" id="pane-advances" style="display:none">
+      <div class="panel-head">
+        <h2>Salary Advance &amp; Loans</h2>
+        <button class="btn primary sm" onclick="openModal('advanceModal')">+ Request Advance</button>
+      </div>
+      <div class="table-wrap" id="advancesTable">Loading...</div>
+    </section>
+  </main>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="taskModal">
+  <div class="modal">
+    <div class="m-head"><h3>Assign Task</h3><button class="btn sm" onclick="closeModal('taskModal')">×</button></div>
+    <form onsubmit="submitTask(event)">
+      <div class="fg"><label>Task Title *</label><input id="t_title" required placeholder="e.g. Q4 Payroll Audit" /></div>
+      <div class="fg"><label>Project</label><input id="t_proj" value="General" /></div>
+      <div class="fg"><label>Assign To</label><select id="t_emp" class="emp-select"></select></div>
+      <div class="grid-2">
+        <div class="fg"><label>Priority</label><select id="t_pri"><option>Low</option><option selected>Medium</option><option>High</option><option>Urgent</option></select></div>
+        <div class="fg"><label>Due Date</label><input type="date" id="t_due" /></div>
+      </div>
+      <div class="fg"><label>Description</label><textarea id="t_desc" rows="2"></textarea></div>
+      <button class="btn primary" style="width:100%" type="submit">Assign Task</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="reviewModal">
+  <div class="modal">
+    <div class="m-head"><h3>Initiate Performance Goal</h3><button class="btn sm" onclick="closeModal('reviewModal')">×</button></div>
+    <form onsubmit="submitReviewGoal(event)">
+      <div class="fg"><label>Employee *</label><select id="r_emp" class="emp-select" required></select></div>
+      <div class="fg"><label>Review Period *</label><input id="r_period" value="Q4 2026" required /></div>
+      <div class="fg"><label>OKR / KPI Goal *</label><input id="r_goal" required placeholder="e.g. Deliver API v2 with 99.9% uptime" /></div>
+      <button class="btn primary" style="width:100%" type="submit">Start Appraisal</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="rateModal">
+  <div class="modal">
+    <div class="m-head"><h3 id="rateModalTitle">Submit Review</h3><button class="btn sm" onclick="closeModal('rateModal')">×</button></div>
+    <form onsubmit="submitRating(event)">
+      <input type="hidden" id="rt_id" /><input type="hidden" id="rt_mode" />
+      <div class="fg"><label>Rating (1 to 5 Stars) *</label>
+        <select id="rt_score"><option value="5">5 ★ - Outstanding</option><option value="4" selected>4 ★ - Exceeds Expectations</option><option value="3">3 ★ - Meets Expectations</option><option value="2">2 ★ - Needs Improvement</option><option value="1">1 ★ - Unsatisfactory</option></select>
+      </div>
+      <div class="fg"><label>Feedback / Comments</label><textarea id="rt_comment" rows="3" required></textarea></div>
+      <button class="btn primary" style="width:100%" type="submit">Submit Evaluation</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="shiftModal">
+  <div class="modal">
+    <div class="m-head"><h3>Create Shift Template</h3><button class="btn sm" onclick="closeModal('shiftModal')">×</button></div>
+    <form onsubmit="submitShift(event)">
+      <div class="fg"><label>Shift Name *</label><input id="s_name" required placeholder="e.g. Day Shift / Night Shift" /></div>
+      <div class="grid-2">
+        <div class="fg"><label>Start Time</label><input type="time" id="s_start" value="09:30" required /></div>
+        <div class="fg"><label>End Time</label><input type="time" id="s_end" value="18:30" required /></div>
+      </div>
+      <div class="fg"><label>Grace Period (Minutes)</label><input type="number" id="s_grace" value="15" /></div>
+      <button class="btn primary" style="width:100%" type="submit">Save Shift</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="assignShiftModal">
+  <div class="modal">
+    <div class="m-head"><h3>Assign Shift to Employee</h3><button class="btn sm" onclick="closeModal('assignShiftModal')">×</button></div>
+    <form onsubmit="submitAssignShift(event)">
+      <div class="fg"><label>Employee *</label><select id="as_emp" class="emp-select" required></select></div>
+      <div class="fg"><label>Shift *</label><select id="as_shift" required></select></div>
+      <div class="fg"><label>Effective From *</label><input type="date" id="as_date" required /></div>
+      <div class="fg"><label>Notes</label><input id="as_notes" placeholder="Optional roster note" /></div>
+      <button class="btn primary" style="width:100%" type="submit">Assign Roster</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="expenseModal">
+  <div class="modal">
+    <div class="m-head"><h3>Submit Expense Claim</h3><button class="btn sm" onclick="closeModal('expenseModal')">×</button></div>
+    <form onsubmit="submitExpense(event)">
+      <div class="fg admin-only"><label>Employee (Admin/HR)</label><select id="ex_emp" class="emp-select"></select></div>
+      <div class="fg"><label>Expense Title *</label><input id="ex_title" required placeholder="e.g. Client Travel Cab / Broadband" /></div>
+      <div class="grid-2">
+        <div class="fg"><label>Category</label><select id="ex_cat"><option>Travel</option><option>Internet</option><option>Food</option><option>Equipment</option><option>Other</option></select></div>
+        <div class="fg"><label>Amount (₹) *</label><input type="number" id="ex_amt" min="1" step="0.01" required /></div>
+      </div>
+      <div class="grid-2">
+        <div class="fg"><label>Expense Date *</label><input type="date" id="ex_date" required /></div>
+        <div class="fg"><label>Receipt (Image/PDF)</label><input type="file" id="ex_file" accept="image/*,.pdf" /></div>
+      </div>
+      <div class="fg"><label>Description</label><textarea id="ex_desc" rows="2"></textarea></div>
+      <button class="btn primary" style="width:100%" type="submit">Submit Claim</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="assetModal">
+  <div class="modal">
+    <div class="m-head"><h3>Add Company Asset</h3><button class="btn sm" onclick="closeModal('assetModal')">×</button></div>
+    <form onsubmit="submitAsset(event)">
+      <div class="grid-2">
+        <div class="fg"><label>Asset Code</label><input id="a_code" placeholder="Auto (e.g. AST-101)" /></div>
+        <div class="fg"><label>Category</label><select id="a_cat"><option>Laptop</option><option>Phone</option><option>ID Card</option><option>Monitor</option><option>Other</option></select></div>
+      </div>
+      <div class="fg"><label>Device / Asset Name *</label><input id="a_name" required placeholder="e.g. MacBook Pro M3 14-inch" /></div>
+      <div class="grid-2">
+        <div class="fg"><label>Serial Number</label><input id="a_sn" placeholder="Optional SN" /></div>
+        <div class="fg"><label>Assign To</label><select id="a_emp" class="emp-select"></select></div>
+      </div>
+      <button class="btn primary" style="width:100%" type="submit">Save Asset</button>
+    </form>
+  </div>
+</div>
+
+<div class="modal-overlay" id="advanceModal">
+  <div class="modal">
+    <div class="m-head"><h3>Request Salary Advance</h3><button class="btn sm" onclick="closeModal('advanceModal')">×</button></div>
+    <form onsubmit="submitAdvance(event)">
+      <div class="fg admin-only"><label>Employee (Admin/HR)</label><select id="av_emp" class="emp-select"></select></div>
+      <div class="grid-2">
+        <div class="fg"><label>Amount (₹) *</label><input type="number" id="av_amt" min="500" required /></div>
+        <div class="fg"><label>Repayment Months (EMI)</label><input type="number" id="av_inst" min="1" max="24" value="3" required /></div>
+      </div>
+      <div class="fg"><label>Reason *</label><textarea id="av_reason" rows="2" required placeholder="e.g. Medical emergency / relocation"></textarea></div>
+      <button class="btn primary" style="width:100%" type="submit">Submit Request</button>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toastBox"></div>
+
+<script src="/js/common.js"></script>
+<script>
+let currentUser = {};
+let isPriv = false;
+let currentTab = 'tasks';
+
+document.documentElement.dataset.theme = localStorage.getItem('edm_theme') || 'light';
+function toggleTheme() {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem('edm_theme', next);
+}
+function toast(msg) {
+  const el = document.getElementById('toastBox');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2800);
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  ['tasks', 'reviews', 'shifts', 'expenses', 'assets', 'advances'].forEach(t => {
+    document.getElementById('pane-' + t).style.display = t === tab ? 'block' : 'none';
+  });
+  if (tab === 'tasks') loadTasks();
+  if (tab === 'reviews') loadReviews();
+  if (tab === 'shifts') loadShifts();
+  if (tab === 'expenses') loadExpenses();
+  if (tab === 'assets') loadAssets();
+  if (tab === 'advances') loadAdvances();
+}
+
+async function init() {
+  try {
+    const me = await api('/api/auth/me');
+    currentUser = me.user || {};
+    isPriv = ['admin', 'hr', 'super_admin'].includes(currentUser.role);
+    if (!isPriv) {
+      document.getElementById('appShell').classList.add('emp-mode');
+      document.querySelectorAll('.admin-only').forEach(el => el.style.display = 'none');
+    }
+    const ws = document.getElementById('wsChip');
+    ws.textContent = `🏢 ${currentUser.company_name || 'Organization'} · ${currentUser.company_code || 'COMP01'}`;
+    if (currentUser.company_logo) {
+      document.getElementById('sideBrand').innerHTML = `<img src="${esc(currentUser.company_logo)}" alt="Logo" />`;
+    }
+    const { employees } = await api('/api/ops/employees-mini');
+    const opts = '<option value="">-- Select Employee --</option>' +
+      (employees || []).map(e => `<option value="${e.id}">${esc(e.full_name)} (${esc(e.emp_code)})</option>`).join('');
+    document.querySelectorAll('.emp-select').forEach(sel => sel.innerHTML = opts);
+  } catch (err) { toast(err.message); }
+
+  const today = new Date().toISOString().slice(0, 10);
+  if (document.getElementById('as_date')) document.getElementById('as_date').value = today;
+  if (document.getElementById('ex_date')) document.getElementById('ex_date').value = today;
+
+  const p = new URLSearchParams(location.search).get('tab');
+  switchTab(['tasks', 'reviews', 'shifts', 'expenses', 'assets', 'advances'].includes(p) ? p : 'tasks');
+}
+
+/* 1. TASKS */
+async function loadTasks() {
+  const wrap = document.getElementById('tasksTable');
+  try {
+    const { tasks } = await api('/api/ops/tasks');
+    if (!tasks.length) { wrap.innerHTML = '<div class="empty">No tasks yet.</div>'; return; }
+    wrap.innerHTML = `<table><thead><tr><th>Title &amp; Project</th><th>Assignee</th><th>Priority</th><th>Due</th><th>Status</th><th>Action</th></tr></thead><tbody>` +
+      tasks.map(t => `<tr>
+        <td><strong>${esc(t.title)}</strong><br/><small style="color:var(--muted)">${esc(t.project_name)}</small></td>
+        <td>${esc(t.assignee_name || 'Unassigned')}</td>
+        <td><span class="badge ${t.priority === 'Urgent' || t.priority === 'High' ? 'b-bad' : 'b-info'}">${esc(t.priority)}</span></td>
+        <td>${t.due_date ? String(t.due_date).slice(0, 10) : '—'}</td>
+        <td><select onchange="updateTaskStatus(${t.id}, this.value)" style="padding:5px 8px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:12px">
+          ${['Pending', 'In Progress', 'Review', 'Done'].map(s => `<option ${t.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+        </select></td>
+        <td>${isPriv ? `<button class="btn sm bad" onclick="deleteTask(${t.id})">Delete</button>` : '—'}</td>
+      </tr>`).join('') + '</tbody></table>';
+  } catch (err) { wrap.innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
+}
+async function submitTask(e) {
+  e.preventDefault();
+  try {
+    const r = await api('/api/ops/tasks', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: document.getElementById('t_title').value,
+        project_name: document.getElementById('t_proj').value,
+        assigned_to_emp_id: document.getElementById('t_emp').value || null,
+        priority: document.getElementById('t_pri').value,
+        due_date: document.getElementById('t_due').value || null,
+        description: document.getElementById('t_desc').value
+      })
+    });
+    toast(r.message); closeModal('taskModal'); e.target.reset(); loadTasks();
+  } catch (err) { toast(err.message); }
+}
+async function updateTaskStatus(id, status) {
+  try { const r = await api(`/api/ops/tasks/${id}`, { method: 'PUT', body: JSON.stringify({ status }) }); toast(r.message); } catch (err) { toast(err.message); }
+}
+async function deleteTask(id) {
+  try { await api(`/api/ops/tasks/${id}`, { method: 'DELETE' }); toast('Deleted'); loadTasks(); } catch (err) { toast(err.message); }
+}
+
+/* 2. PERFORMANCE */
+async function loadReviews() {
+  const wrap = document.getElementById('reviewsTable');
+  try {
+    const { reviews } = await api('/api/ops/reviews');
+    if (!reviews.length) { wrap.innerHTML = '<div class="empty">No performance reviews initiated yet.</div>'; return; }
+    wrap.innerHTML = `<table><thead><tr><th>Employee</th><th>Period</th><th>OKR / Goal</th><th>Self</th><th>Manager</th><th>Status</th><th>Action</th></tr></thead><tbody>` +
+      reviews.map(r => `<tr>
+        <td><strong>${esc(r.employee_name)}</strong><br/><small style="color:var(--muted)">${esc(r.department)}</small></td>
+        <td>${esc(r.review_period)}</td>
+        <td>${esc(r.goal_title)}</td>
+        <td>${r.self_rating ? r.self_rating + ' ★' : '—'}</td>
+        <td>${r.manager_rating ? r.manager_rating + ' ★' : '—'}</td>
+        <td><span class="badge ${r.status === 'Completed' ? 'b-ok' : 'b-warn'}">${esc(r.status)}</span></td>
+        <td style="display:flex;gap:6px;flex-wrap:wrap">
+          ${r.status === 'Self Review' ? `<button class="btn sm" onclick="openRate(${r.id}, 'self')">Self Rate</button>` : ''}
+          ${isPriv && r.status !== 'Completed' ? `<button class="btn sm primary" onclick="openRate(${r.id}, 'manager')">Manager Rate</button>` : ''}
+        </td>
+      </tr>`).join('') + '</tbody></table>';
+  } catch (err) { wrap.innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
+}
+async function submitReviewGoal(e) {
+  e.preventDefault();
+  try {
+    const r = await api('/api/ops/reviews', {
+      method: 'POST',
+      body: JSON.stringify({
+        employee_id: document.getElementById('r_emp').value,
+        review_period: document.getElementById('r_period').value,
+        goal_title: document.getElementById('r_goal').value
+      })
+    });
+    toast(r.message); closeModal('reviewModal'); e.target.reset(); loadReviews();
+  } catch (err) { toast(err.message); }
+}
+function openRate(id, mode) {
+  document.getElementById('rt_id').value = id;
+  document.getElementById('rt_mode').value = mode;
+  document.getElementById('rateModalTitle').textContent = mode === 'manager' ? 'Manager Appraisal' : 'Self Appraisal';
+  openModal('rateModal');
+}
+async function submitRating(e) {
+  e.preventDefault();
+  const id = document.getElementById('rt_id').value;
+  const mode = document.getElementById('rt_mode').value;
+  const body = mode === 'manager'
+    ? { manager_rating: document.getElementById('rt_score').value, manager_feedback: document.getElementById('rt_comment').value }
+    : { self_rating: document.getElementById('rt_score').value, self_comment: document.getElementById('rt_comment').value };
+  try {
+    const r = await api(`/api/ops/reviews/${id}`, { method: 'PUT', body: JSON.stringify(body) });
+    toast(r.message); closeModal('rateModal'); e.target.reset(); loadReviews();
+  } catch (err) { toast(err.message); }
+}
+
+/* 3. SHIFTS */
+async function loadShifts() {
+  try {
+    const { shifts, roster } = await api('/api/ops/shifts');
+    document.getElementById('as_shift').innerHTML = (shifts || []).map(s => `<option value="${s.id}">${esc(s.name)} (${s.start_time}-${s.end_time})</option>`).join('');
+    document.getElementById('shiftTemplatesList').innerHTML = shifts.length ? shifts.map(s => `
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)">
+        <div><strong>${esc(s.name)}</strong><br/><small style="color:var(--muted)">${esc(s.start_time)} - ${esc(s.end_time)} · ${s.grace_minutes}m grace</small></div>
+        ${isPriv ? `<button class="btn sm bad" onclick="deleteShift(${s.id})">×</button>` : ''}
+      </div>`).join('') : '<div class="empty">No shifts defined yet.</div>';
+
+    document.getElementById('shiftRosterTable').innerHTML = roster.length ? `<table><thead><tr><th>Employee</th><th>Shift</th><th>From</th><th></th></tr></thead><tbody>` +
+      roster.map(r => `<tr>
+        <td><strong>${esc(r.employee_name)}</strong></td>
+        <td>${esc(r.shift_name)} (${r.start_time}-${r.end_time})</td>
+        <td>${String(r.effective_from).slice(0, 10)}</td>
+        <td>${isPriv ? `<button class="btn sm bad" onclick="removeRoster(${r.id})">×</button>` : ''}</td>
+      </tr>`).join('') + '</tbody></table>' : '<div class="empty">No shift assignments yet.</div>';
+  } catch (err) { toast(err.message); }
+}
+async function submitShift(e) {
+  e.preventDefault();
+  try {
+    const r = await api('/api/ops/shifts', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: document.getElementById('s_name').value,
+        start_time: document.getElementById('s_start').value,
+        end_time: document.getElementById('s_end').value,
+        grace_minutes: document.getElementById('s_grace').value
+      })
+    });
+    toast(r.message); closeModal('shiftModal'); e.target.reset(); loadShifts();
+  } catch (err) { toast(err.message); }
+}
+async function submitAssignShift(e) {
+  e.preventDefault();
+  try {
+    const r = await api('/api/ops/shifts/assign', {
+      method: 'POST',
+      body: JSON.stringify({
+        employee_id: document.getElementById('as_emp').value,
+        shift_id: document.getElementById('as_shift').value,
+        effective_from: document.getElementById('as_date').value,
+        notes: document.getElementById('as_notes').value
+      })
+    });
+    toast(r.message); closeModal('assignShiftModal'); loadShifts();
+  } catch (err) { toast(err.message); }
+}
+async function deleteShift(id) { await api(`/api/ops/shifts/${id}`, { method: 'DELETE' }); loadShifts(); }
+async function removeRoster(id) { await api(`/api/ops/shifts/assign/${id}`, { method: 'DELETE' }); loadShifts(); }
+
+/* 4. EXPENSES */
+function readFileBase64(file) {
+  return new Promise((resolve, reject) => {
+    const rd = new FileReader();
+    rd.onload = () => resolve({ name: file.name, type: file.type, base64: rd.result });
+    rd.onerror = reject;
+    rd.readAsDataURL(file);
+  });
+}
+async function loadExpenses() {
+  const wrap = document.getElementById('expensesTable');
+  try {
+    const { expenses } = await api('/api/ops/expenses');
+    if (!expenses.length) { wrap.innerHTML = '<div class="empty">No expense claims submitted yet.</div>'; return; }
+    wrap.innerHTML = `<table><thead><tr><th>Employee</th><th>Claim</th><th>Category</th><th>Amount</th><th>Date</th><th>Receipt</th><th>Status</th>${isPriv ? '<th>Action</th>' : ''}</tr></thead><tbody>` +
+      expenses.map(ex => `<tr>
+        <td><strong>${esc(ex.employee_name)}</strong></td>
+        <td>${esc(ex.title)}</td>
+        <td>${esc(ex.category)}</td>
+        <td><strong>₹${Number(ex.amount).toLocaleString('en-IN')}</strong></td>
+        <td>${String(ex.expense_date).slice(0, 10)}</td>
+        <td>${ex.receipt_url ? `<a href="${esc(ex.receipt_url)}" target="_blank">View 📎</a>` : '—'}</td>
+        <td><span class="badge ${ex.status === 'Approved' || ex.status === 'Reimbursed' ? 'b-ok' : ex.status === 'Rejected' ? 'b-bad' : 'b-warn'}">${esc(ex.status)}</span></td>
+        ${isPriv ? `<td style="display:flex;gap:5px;flex-wrap:wrap">
+          <button class="btn sm ok" onclick="setExpenseStatus(${ex.id},'Approved')">Approve</button>
+          <button class="btn sm" onclick="setExpenseStatus(${ex.id},'Reimbursed')">Paid</button>
+          <button class="btn sm bad" onclick="setExpenseStatus(${ex.id},'Rejected')">Reject</button>
+        </td>` : ''}
+      </tr>`).join('') + '</tbody></table>';
+  } catch (err) { wrap.innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
+}
+async function submitExpense(e) {
+  e.preventDefault();
+  try {
+    const f = document.getElementById('ex_file').files[0];
+    const receipt = f ? await readFileBase64(f) : null;
+    const r = await api('/api/ops/expenses', {
+      method: 'POST',
+      body: JSON.stringify({
+        employee_id: document.getElementById('ex_emp').value || null,
+        title: document.getElementById('ex_title').value,
+        category: document.getElementById('ex_cat').value,
+        amount: document.getElementById('ex_amt').value,
+        expense_date: document.getElementById('ex_date').value,
+        description: document.getElementById('ex_desc').value,
+        receipt
+      })
+    });
+    toast(r.message); closeModal('expenseModal'); e.target.reset(); loadExpenses();
+  } catch (err) { toast(err.message); }
+}
+async function setExpenseStatus(id, status) {
+  try { const r = await api(`/api/ops/expenses/${id}/status`, { method: 'PUT', body: JSON.stringify({ status }) }); toast(r.message); loadExpenses(); } catch (err) { toast(err.message); }
+}
+
+/* 5. ASSETS */
+async function loadAssets() {
+  const wrap = document.getElementById('assetsTable');
+  try {
+    const { assets } = await api('/api/ops/assets');
+    if (!assets.length) { wrap.innerHTML = '<div class="empty">No company assets recorded yet.</div>'; return; }
+    wrap.innerHTML = `<table><thead><tr><th>Code</th><th>Device / Asset</th><th>Category</th><th>Serial No.</th><th>Assigned To</th><th>Status</th>${isPriv ? '<th>Action</th>' : ''}</tr></thead><tbody>` +
+      assets.map(a => `<tr>
+        <td><code>${esc(a.asset_code)}</code></td>
+        <td><strong>${esc(a.name)}</strong></td>
+        <td>${esc(a.category)}</td>
+        <td>${esc(a.serial_number || '—')}</td>
+        <td>${esc(a.assignee_name || 'In Stock')}</td>
+        <td><span class="badge ${a.status === 'Assigned' ? 'b-info' : a.status === 'Available' ? 'b-ok' : 'b-warn'}">${esc(a.status)}</span></td>
+        ${isPriv ? `<td style="display:flex;gap:5px">
+          ${a.assigned_to_emp_id ? `<button class="btn sm" onclick="unassignAsset(${a.id})">Return</button>` : ''}
+          <button class="btn sm bad" onclick="deleteAsset(${a.id})">×</button>
+        </td>` : ''}
+      </tr>`).join('') + '</tbody></table>';
+  } catch (err) { wrap.innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
+}
+async function submitAsset(e) {
+  e.preventDefault();
+  try {
+    const r = await api('/api/ops/assets', {
+      method: 'POST',
+      body: JSON.stringify({
+        asset_code: document.getElementById('a_code').value,
+        category: document.getElementById('a_cat').value,
+        name: document.getElementById('a_name').value,
+        serial_number: document.getElementById('a_sn').value,
+        assigned_to_emp_id: document.getElementById('a_emp').value || null
+      })
+    });
+    toast(r.message); closeModal('assetModal'); e.target.reset(); loadAssets();
+  } catch (err) { toast(err.message); }
+}
+async function unassignAsset(id) { await api(`/api/ops/assets/${id}`, { method: 'PUT', body: JSON.stringify({ assigned_to_emp_id: null, status: 'Available' }) }); loadAssets(); }
+async function deleteAsset(id) { await api(`/api/ops/assets/${id}`, { method: 'DELETE' }); loadAssets(); }
+
+/* 6. SALARY ADVANCES */
+async function loadAdvances() {
+  const wrap = document.getElementById('advancesTable');
+  try {
+    const { advances } = await api('/api/ops/advances');
+    if (!advances.length) { wrap.innerHTML = '<div class="empty">No salary advance requests yet.</div>'; return; }
+    wrap.innerHTML = `<table><thead><tr><th>Employee</th><th>Amount</th><th>EMIs / Monthly</th><th>Reason</th><th>Status</th>${isPriv ? '<th>Action</th>' : ''}</tr></thead><tbody>` +
+      advances.map(av => `<tr>
+        <td><strong>${esc(av.employee_name)}</strong></td>
+        <td><strong>₹${Number(av.amount).toLocaleString('en-IN')}</strong></td>
+        <td>${av.installments} × ₹${Number(av.monthly_deduction).toLocaleString('en-IN')}</td>
+        <td>${esc(av.reason)}</td>
+        <td><span class="badge ${av.status === 'Approved' ? 'b-ok' : av.status === 'Rejected' ? 'b-bad' : av.status === 'Closed' ? 'b-info' : 'b-warn'}">${esc(av.status)}</span></td>
+        ${isPriv ? `<td style="display:flex;gap:5px;flex-wrap:wrap">
+          <button class="btn sm ok" onclick="setAdvanceStatus(${av.id},'Approved')">Approve</button>
+          <button class="btn sm" onclick="setAdvanceStatus(${av.id},'Closed')">Close</button>
+          <button class="btn sm bad" onclick="setAdvanceStatus(${av.id},'Rejected')">Reject</button>
+        </td>` : ''}
+      </tr>`).join('') + '</tbody></table>';
+  } catch (err) { wrap.innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
+}
+async function submitAdvance(e) {
+  e.preventDefault();
+  try {
+    const r = await api('/api/ops/advances', {
+      method: 'POST',
+      body: JSON.stringify({
+        employee_id: document.getElementById('av_emp').value || null,
+        amount: document.getElementById('av_amt').value,
+        installments: document.getElementById('av_inst').value,
+        reason: document.getElementById('av_reason').value
+      })
+    });
+    toast(r.message); closeModal('advanceModal'); e.target.reset(); loadAdvances();
+  } catch (err) { toast(err.message); }
+}
+async function setAdvanceStatus(id, status) {
+  try { const r = await api(`/api/ops/advances/${id}/status`, { method: 'PUT', body: JSON.stringify({ status }) }); toast(r.message); loadAdvances(); } catch (err) { toast(err.message); }
+}
+
+init();
+</script>
+</body>
+</html>

@@ -2,6 +2,7 @@ const express = require('express');
 const { getPool } = require('../config/db');
 const { sendEmail } = require('../utils/mailer');
 const { requireAuth } = require('../utils/auth');
+const { logAudit } = require('../utils/audit');
 
 const router = express.Router();
 router.use(requireAuth(['admin', 'hr', 'super_admin']));
@@ -185,6 +186,7 @@ router.put('/:id/pay', async (req, res) => {
       [today, req.params.id, req.user.company_id]
     );
     if (!result.affectedRows) return res.status(404).json({ message: 'Payroll record not found.' });
+    await logAudit(pool, req, { action: 'PAYROLL_MARK_PAID', entityType: 'payroll', entityId: req.params.id, details: `Marked payroll #${req.params.id} Paid` });
     res.json({ message: 'Payroll marked as Paid.' });
   } catch (err) {
     console.error(err);
@@ -203,6 +205,7 @@ router.put('/mark-all-paid', async (req, res) => {
       "UPDATE payroll SET status = 'Paid', payment_date = ? WHERE month = ? AND company_id = ?",
       [today, month, req.user.company_id]
     );
+    await logAudit(pool, req, { action: 'PAYROLL_MARK_ALL_PAID', entityType: 'payroll', entityId: month, details: `Marked ${result.affectedRows} records Paid for ${month}` });
     res.json({ message: `Marked all ${result.affectedRows} payroll records as Paid for ${month}.` });
   } catch (err) {
     console.error(err);

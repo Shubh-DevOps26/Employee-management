@@ -1,6 +1,9 @@
 const express = require('express');
+const path = require('path');
+const fs = require('fs');
 const { getPool } = require('../config/db');
 const { hashPassword, verifyPassword, generateToken, requireAuth, formatNameFromEmail } = require('../utils/auth');
+const { logAudit } = require('../utils/audit');
 
 const router = express.Router();
 
@@ -282,7 +285,7 @@ router.post('/login', async (req, res) => {
     const [finalRows] = await pool.query(
       `SELECT u.id, u.company_id, u.employee_id, u.username, u.email, u.role,
               e.emp_code, e.full_name, e.department, e.designation, e.avatar, e.status,
-              c.name AS company_name, c.company_code, c.plan AS company_plan
+              c.name AS company_name, c.company_code, c.plan AS company_plan, c.logo_url AS company_logo
        FROM users u
        LEFT JOIN employees e ON u.employee_id = e.id
        LEFT JOIN companies c ON u.company_id = c.id
@@ -333,6 +336,7 @@ router.post('/login', async (req, res) => {
         company_name: user.company_name || 'Default Organization',
         company_code: user.company_code || 'COMP01',
         company_plan: user.company_plan || 'Pro',
+        company_logo: user.company_logo || null,
         employee_id: user.employee_id,
         username: user.username,
         email: user.email,
@@ -447,20 +451,45 @@ router.get('/company-info', requireAuth(), async (req, res) => {
   }
 });
 
-// PUT /api/auth/company-info (Company Admin updates their own company name/industry)
+// PUT /api/auth/company-info (Company Admin updates their own company name, industry & custom logo)
 router.put('/company-info', requireAuth(['admin', 'super_admin']), async (req, res) => {
   try {
-    const { name = '', industry = '' } = req.body;
+    const { name = '', industry = '', logo = undefined } = req.body;
     if (name.trim().length < 2) return res.status(400).json({ message: 'Company name must be at least 2 characters.' });
     const pool = getPool();
     const cid = req.user.company_id || 1;
+    const [[existing]] = await pool.query('SELECT logo_url FROM companies WHERE id = ?', [cid]);
+    let nextLogo = existing ? existing.logo_url : null;
+
+    if (logo === 'REMOVE') {
+      nextLogo = null;
+    } else if (typeof logo === 'string' && logo.startsWith('data:image/')) {
+      const match = logo.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
+      if (match) {
+        let ext = '.' + match[1].toLowerCase().replace('jpeg', 'jpg');
+        if (!['.png', '.jpg', '.gif', '.webp', '.svg+xml'].includes(ext)) ext = '.png';
+        if (ext === '.svg+xml') ext = '.svg';
+        const buffer = Buffer.from(match[2], 'base64');
+        if (buffer.length > 3 * 1024 * 1024) {
+          return res.status(400).json({ message: 'Company logo must be under 3MB.' });
+        }
+        const logoDir = path.join(__dirname, '..', 'public', 'uploads', 'logos');
+        await fs.promises.mkdir(logoDir, { recursive: true });
+        const fname = `company_${cid}_${Date.now()}${ext}`;
+        await fs.promises.writeFile(path.join(logoDir, fname), buffer);
+        nextLogo = `/uploads/logos/${fname}`;
+      }
+    }
+
     await pool.query(
-      'UPDATE companies SET name = ?, industry = ? WHERE id = ?',
-      [name.trim(), industry.trim() || 'Technology', cid]
+      'UPDATE companies SET name = ?, industry = ?, logo_url = ? WHERE id = ?',
+      [name.trim(), industry.trim() || 'Technology', nextLogo, cid]
     );
     const [[updated]] = await pool.query('SELECT * FROM companies WHERE id = ?', [cid]);
-    res.json({ message: 'Company settings updated successfully.', company: updated || null });
+    await logAudit(pool, req, { action: 'UPDATE_COMPANY_SETTINGS', entityType: 'company', entityId: cid, details: `Updated ${name.trim()} branding/profile` });
+    res.json({ message: 'Company settings & branding updated.', company: updated || null });
   } catch (err) {
+    console.error(err);
     res.status(500).json({ message: 'Could not update company profile.' });
   }
 });

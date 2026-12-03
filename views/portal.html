@@ -675,6 +675,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
         <a class="dropdown-item" href="/engage?tab=recognition">🏆 Recognition &amp; Kudos</a>
         <a class="dropdown-item" href="/engage?tab=chat">💬 Team Chat</a>
         <a class="dropdown-item" href="/engage?tab=meetings">📅 Meeting Scheduler</a>
+        <a class="dropdown-item" href="/operations">✅ Tasks, Expenses &amp; Assets</a>
+        <a class="dropdown-item" href="/hr-suite?tab=holidays">📅 Holidays, Policies &amp; Helpdesk</a>
         <button class="dropdown-item" onclick="openChangePwdModal()">🔑 Change Password</button>
         <div id="adminSwitchWrap" style="display:none">
           <a class="dropdown-item" href="/dashboard" style="color:var(--primary)">⚙️ Admin Dashboard</a>
@@ -708,6 +710,14 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
     <span class="tab-icon">💰</span>
     <span>Payslips</span>
   </button>
+  <a class="nav-tab" href="/operations" style="text-decoration:none">
+    <span class="tab-icon">✅</span>
+    <span>Tasks &amp; Claims</span>
+  </a>
+  <a class="nav-tab" href="/hr-suite?tab=holidays" style="text-decoration:none">
+    <span class="tab-icon">🎫</span>
+    <span>Policies &amp; Helpdesk</span>
+  </a>
 </nav>
 
 <!-- Main Container -->
@@ -1371,8 +1381,12 @@ async function loadSummary() {
       avatarEl.textContent = getInitials(data.employee.full_name);
     }
     const brandLogo = document.querySelector('.portal-head .logo');
-    if (brandLogo && data.employee.full_name) {
-      brandLogo.textContent = getInitials(data.employee.full_name);
+    if (brandLogo) {
+      if (data.company && data.company.logo_url) {
+        brandLogo.innerHTML = `<img src="${data.company.logo_url}" alt="Company Logo" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;background:#fff" />`;
+      } else if (data.employee.full_name) {
+        brandLogo.textContent = getInitials(data.employee.full_name);
+      }
     }
 
     // Company Workspace Pill

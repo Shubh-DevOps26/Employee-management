@@ -5,6 +5,7 @@ const { getPool } = require('../config/db');
 const { appendEmployeeToFile } = require('../utils/fileLogger');
 const { saveDocument } = require('../utils/documentStorage');
 const { requireAuth } = require('../utils/auth');
+const { logAudit } = require('../utils/audit');
 
 const router = express.Router();
 router.use(requireAuth(['admin', 'hr', 'super_admin']));
@@ -719,6 +720,7 @@ router.post('/', async (req, res) => {
       );
     } catch (_) {}
 
+    await logAudit(pool, req, { action: 'CREATE_EMPLOYEE', entityType: 'employee', entityId: empId, details: `${data.emp_code} · ${data.full_name}` });
     res.status(201).json({
       message: 'Employee saved to your company directory.',
       id: empId,
@@ -769,6 +771,7 @@ router.put('/:id', async (req, res) => {
        req.params.id, cid]
     );
     if (!result.affectedRows) return res.status(404).json({ message: 'Employee not found.' });
+    await logAudit(pool, req, { action: 'UPDATE_EMPLOYEE', entityType: 'employee', entityId: req.params.id, details: `${data.emp_code} · ${data.full_name} (${data.status})` });
     res.json({ message: 'Employee updated successfully.', avatar: avatarUrl });
   } catch (err) {
     console.error(err);
@@ -781,6 +784,7 @@ router.delete('/:id', async (req, res) => {
   try {
     const [result] = await getPool().query('DELETE FROM employees WHERE id = ? AND company_id = ?', [req.params.id, req.user.company_id]);
     if (!result.affectedRows) return res.status(404).json({ message: 'Employee not found.' });
+    await logAudit(getPool(), req, { action: 'DELETE_EMPLOYEE', entityType: 'employee', entityId: req.params.id, details: `Deleted employee #${req.params.id}` });
     res.json({ message: 'Employee deleted.' });
   } catch (err) {
     console.error(err);

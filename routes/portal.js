@@ -201,7 +201,8 @@ router.get('/summary', async (req, res) => {
         id: cid,
         name: req.user.company_name || 'Organization',
         code: req.user.company_code || 'COMP01',
-        plan: req.user.company_plan || 'starter'
+        plan: req.user.company_plan || 'starter',
+        logo_url: req.user.company_logo || null
       },
       employee: emp,
       today: {

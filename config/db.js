@@ -369,12 +369,242 @@ async function initDatabase() {
       company_name VARCHAR(150) DEFAULT NULL,
       team_size VARCHAR(40) DEFAULT '1-25',
       message TEXT DEFAULT NULL,
+      status ENUM('New', 'Contacted', 'Converted') NOT NULL DEFAULT 'New',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  // 1. Task & Project Tracker
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS tasks (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      company_id INT NOT NULL DEFAULT 1,
+      title VARCHAR(180) NOT NULL,
+      description TEXT DEFAULT NULL,
+      project_name VARCHAR(100) NOT NULL DEFAULT 'General',
+      assigned_to_emp_id INT DEFAULT NULL,
+      assigned_by_user_id INT DEFAULT NULL,
+      priority ENUM('Low', 'Medium', 'High', 'Urgent') NOT NULL DEFAULT 'Medium',
+      status ENUM('Pending', 'In Progress', 'Review', 'Done') NOT NULL DEFAULT 'Pending',
+      due_date DATE DEFAULT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (assigned_to_emp_id) REFERENCES employees(id) ON DELETE SET NULL
+    )
+  `);
+
+  // 2. Performance Reviews & OKRs / KPIs
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS performance_reviews (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      company_id INT NOT NULL DEFAULT 1,
+      employee_id INT NOT NULL,
+      reviewer_user_id INT DEFAULT NULL,
+      review_period VARCHAR(60) NOT NULL,
+      goal_title VARCHAR(180) NOT NULL,
+      self_rating TINYINT DEFAULT NULL,
+      manager_rating TINYINT DEFAULT NULL,
+      self_comment TEXT DEFAULT NULL,
+      manager_feedback TEXT DEFAULT NULL,
+      status ENUM('Self Review', 'Manager Review', 'Completed') NOT NULL DEFAULT 'Self Review',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+    )
+  `);
+
+  // 3. Shift & Roster Scheduling
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS shifts (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      company_id INT NOT NULL DEFAULT 1,
+      name VARCHAR(80) NOT NULL,
+      start_time VARCHAR(10) NOT NULL,
+      end_time VARCHAR(10) NOT NULL,
+      grace_minutes INT NOT NULL DEFAULT 15,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS employee_shifts (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      company_id INT NOT NULL DEFAULT 1,
+      employee_id INT NOT NULL,
+      shift_id INT NOT NULL,
+      effective_from DATE NOT NULL,
+      notes VARCHAR(255) DEFAULT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE,
+      FOREIGN KEY (shift_id) REFERENCES shifts(id) ON DELETE CASCADE
+    )
+  `);
+
+  // 4. Expense & Reimbursement Claims
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS expenses (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      company_id INT NOT NULL DEFAULT 1,
+      employee_id INT NOT NULL,
+      title VARCHAR(160) NOT NULL,
+      category ENUM('Travel', 'Internet', 'Food', 'Equipment', 'Other') NOT NULL DEFAULT 'Other',
+      amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+      expense_date DATE NOT NULL,
+      receipt_url VARCHAR(500) DEFAULT NULL,
+      description TEXT DEFAULT NULL,
+      status ENUM('Pending', 'Approved', 'Rejected', 'Reimbursed') NOT NULL DEFAULT 'Pending',
+      admin_remark VARCHAR(255) DEFAULT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+    )
+  `);
+
+  // 5. Company Asset Management
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS assets (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      company_id INT NOT NULL DEFAULT 1,
+      asset_code VARCHAR(40) NOT NULL,
+      name VARCHAR(140) NOT NULL,
+      category ENUM('Laptop', 'Phone', 'ID Card', 'Monitor', 'Other') NOT NULL DEFAULT 'Laptop',
+      serial_number VARCHAR(100) DEFAULT NULL,
+      assigned_to_emp_id INT DEFAULT NULL,
+      assigned_date DATE DEFAULT NULL,
+      status ENUM('Available', 'Assigned', 'Maintenance', 'Retired') NOT NULL DEFAULT 'Available',
+      notes VARCHAR(255) DEFAULT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (assigned_to_emp_id) REFERENCES employees(id) ON DELETE SET NULL
+    )
+  `);
+
+  // 6. Salary Advance & Loan Requests
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS salary_advances (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      company_id INT NOT NULL DEFAULT 1,
+      employee_id INT NOT NULL,
+      amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+      reason TEXT NOT NULL,
+      installments INT NOT NULL DEFAULT 3,
+      monthly_deduction DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+      remaining_amount DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+      status ENUM('Pending', 'Approved', 'Rejected', 'Closed') NOT NULL DEFAULT 'Pending',
+      admin_remark VARCHAR(255) DEFAULT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+    )
+  `);
+
+  // 7. Recruitment / ATS (Jobs & Candidates)
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS job_openings (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      company_id INT NOT NULL DEFAULT 1,
+      title VARCHAR(150) NOT NULL,
+      department VARCHAR(80) NOT NULL DEFAULT 'Engineering',
+      employment_type VARCHAR(40) NOT NULL DEFAULT 'Full-Time',
+      location VARCHAR(100) NOT NULL DEFAULT 'Remote / Hybrid',
+      openings INT NOT NULL DEFAULT 1,
+      description TEXT DEFAULT NULL,
+      status ENUM('Open', 'Closed') NOT NULL DEFAULT 'Open',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS candidates (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      company_id INT NOT NULL DEFAULT 1,
+      job_id INT NOT NULL,
+      full_name VARCHAR(120) NOT NULL,
+      email VARCHAR(150) NOT NULL,
+      phone VARCHAR(30) DEFAULT NULL,
+      experience VARCHAR(40) DEFAULT '1-3 yrs',
+      stage ENUM('Applied', 'Screening', 'Interview', 'Offered', 'Hired', 'Rejected') NOT NULL DEFAULT 'Applied',
+      notes TEXT DEFAULT NULL,
+      hired_employee_id INT DEFAULT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (job_id) REFERENCES job_openings(id) ON DELETE CASCADE
+    )
+  `);
+
+  // 8. Onboarding & Offboarding Checklists
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS checklists (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      company_id INT NOT NULL DEFAULT 1,
+      employee_id INT NOT NULL,
+      checklist_type ENUM('Onboarding', 'Offboarding') NOT NULL DEFAULT 'Onboarding',
+      task_title VARCHAR(180) NOT NULL,
+      category VARCHAR(60) NOT NULL DEFAULT 'HR',
+      is_completed BOOLEAN NOT NULL DEFAULT FALSE,
+      completed_at DATETIME DEFAULT NULL,
+      due_date DATE DEFAULT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+    )
+  `);
+
+  // 9. Company Holidays & Policies Hub
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS company_holidays (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      company_id INT NOT NULL DEFAULT 1,
+      title VARCHAR(140) NOT NULL,
+      holiday_date DATE NOT NULL,
+      holiday_type ENUM('Public', 'Optional', 'Company') NOT NULL DEFAULT 'Public',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS company_policies (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      company_id INT NOT NULL DEFAULT 1,
+      title VARCHAR(160) NOT NULL,
+      category VARCHAR(60) NOT NULL DEFAULT 'General HR',
+      summary TEXT NOT NULL,
+      doc_url VARCHAR(500) DEFAULT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  // 10. HR Helpdesk / Support Tickets
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS support_tickets (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      company_id INT NOT NULL DEFAULT 1,
+      employee_id INT NOT NULL,
+      subject VARCHAR(180) NOT NULL,
+      category ENUM('HR', 'Payroll', 'IT', 'Facilities', 'Other') NOT NULL DEFAULT 'HR',
+      priority ENUM('Low', 'Medium', 'High') NOT NULL DEFAULT 'Medium',
+      description TEXT NOT NULL,
+      status ENUM('Open', 'In Progress', 'Resolved', 'Closed') NOT NULL DEFAULT 'Open',
+      admin_reply TEXT DEFAULT NULL,
+      replied_by_name VARCHAR(120) DEFAULT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
+    )
+  `);
+
+  // 11. Activity Audit Logs
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS audit_logs (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      company_id INT NOT NULL DEFAULT 1,
+      actor_user_id INT DEFAULT NULL,
+      actor_name VARCHAR(120) NOT NULL,
+      actor_role VARCHAR(30) NOT NULL,
+      action VARCHAR(80) NOT NULL,
+      entity_type VARCHAR(60) NOT NULL,
+      entity_id VARCHAR(40) DEFAULT NULL,
+      details TEXT DEFAULT NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
   `);
 
   // Seed default admin, hr, and super_admin accounts if not present
   const saasMigrations = [
+    "ALTER TABLE companies ADD COLUMN logo_url MEDIUMTEXT DEFAULT NULL",
+    "ALTER TABLE demo_requests ADD COLUMN status ENUM('New', 'Contacted', 'Converted') NOT NULL DEFAULT 'New'",
     "ALTER TABLE employees ADD COLUMN company_id INT NOT NULL DEFAULT 1",
     "ALTER TABLE attendance ADD COLUMN company_id INT NOT NULL DEFAULT 1",
     "ALTER TABLE leaves ADD COLUMN company_id INT NOT NULL DEFAULT 1",

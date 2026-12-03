@@ -12,6 +12,8 @@ const leaveRoutes = require('./routes/leaves');
 const payrollRoutes = require('./routes/payroll');
 const engageRoutes = require('./routes/engage');
 const saasRoutes = require('./routes/saas');
+const operationsRoutes = require('./routes/operations');
+const hrsuiteRoutes = require('./routes/hrsuite');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -35,6 +37,8 @@ app.use('/api/leaves', leaveRoutes);
 app.use('/api/payroll', payrollRoutes);
 app.use('/api/engage', engageRoutes);
 app.use('/api/saas', saasRoutes);
+app.use('/api/ops', operationsRoutes);
+app.use('/api/hr', hrsuiteRoutes);
 
 // Auth Pages (Dedicated Sign In & Company Registration Views)
 app.get('/login', (req, res) => {
@@ -68,6 +72,16 @@ app.get('/portal', requirePageAuth(['employee', 'admin', 'hr', 'super_admin']), 
 // Unified Team Hub (Celebrations, Employee Recognition, Internal Chat, Meeting Scheduler)
 app.get('/engage', requirePageAuth(['employee', 'admin', 'hr', 'super_admin']), (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'engage.html'));
+});
+
+// Workforce Operations Suite (Tasks, Performance Reviews, Shifts, Expenses, Assets, Salary Advances)
+app.get('/operations', requirePageAuth(['employee', 'admin', 'hr', 'super_admin']), (req, res) => {
+  res.sendFile(path.join(__dirname, 'views', 'operations.html'));
+});
+
+// HR Lifecycle & Helpdesk Hub (Recruitment ATS, Checklists, Holidays & Policies, Tickets, Audit Logs)
+app.get('/hr-suite', requirePageAuth(['employee', 'admin', 'hr', 'super_admin']), (req, res) => {
+  res.sendFile(path.join(__dirname, 'views', 'hr-suite.html'));
 });
 
 // Public Landing Page (Default Entry Route)
