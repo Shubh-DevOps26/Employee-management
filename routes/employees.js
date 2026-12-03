@@ -4,8 +4,10 @@ const fs = require('fs');
 const { getPool } = require('../config/db');
 const { appendEmployeeToFile } = require('../utils/fileLogger');
 const { saveDocument } = require('../utils/documentStorage');
+const { requireAuth } = require('../utils/auth');
 
 const router = express.Router();
+router.use(requireAuth(['admin', 'hr', 'super_admin']));
 const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const UPLOAD_DIR = path.join(__dirname, '..', 'public', 'uploads', 'avatars');
 
@@ -118,8 +120,9 @@ const MONTH_NAMES = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct'
 router.get('/', async (req, res) => {
   try {
     const { q = '', department = '', status = '' } = req.query;
-    const where = [];
-    const params = [];
+    const cid = req.user.company_id;
+    const where = ['e.company_id = ?'];
+    const params = [cid];
     if (q.trim()) {
       where.push('(e.full_name LIKE ? OR e.emp_code LIKE ? OR e.email LIKE ? OR e.designation LIKE ?)');
       const like = `%${q.trim()}%`;
@@ -137,7 +140,7 @@ router.get('/', async (req, res) => {
       SELECT e.*, m.full_name AS manager_name, m.emp_code AS manager_code
       FROM employees e
       LEFT JOIN employees m ON e.manager_id = m.id
-      ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+      WHERE ${where.join(' AND ')}
       ORDER BY e.id DESC
     `;
     const [rows] = await getPool().query(sql, params);
@@ -158,9 +161,9 @@ router.get('/org-chart', async (req, res) => {
              e.manager_id, m.full_name AS manager_name, m.emp_code AS manager_code
       FROM employees e
       LEFT JOIN employees m ON e.manager_id = m.id
-      WHERE e.status IN ('Active', 'Probation')
+      WHERE e.company_id = ? AND e.status IN ('Active', 'Probation')
       ORDER BY e.department, e.full_name
-    `);
+    `, [req.user.company_id]);
 
     // Build hierarchy
     const empMap = {};
@@ -240,10 +243,11 @@ router.post('/bulk-import', async (req, res) => {
         continue;
       }
 
-      // Check duplicates
+      // Check duplicates within this company
+      const cid = req.user.company_id;
       const [existing] = await pool.query(
-        'SELECT id FROM employees WHERE emp_code = ? OR email = ?',
-        [empCode, email]
+        'SELECT id FROM employees WHERE company_id = ? AND (emp_code = ? OR email = ?)',
+        [cid, empCode, email]
       );
 
       const empRecord = {
@@ -294,12 +298,12 @@ router.post('/bulk-import', async (req, res) => {
           appendEmployeeToFile(empRecord),
           pool.query(`
             INSERT INTO employees
-              (emp_code, full_name, email, phone, department, designation, gender, dob, salary, joining_date, status, exit_date,
+              (company_id, emp_code, full_name, email, phone, department, designation, gender, dob, salary, joining_date, status, exit_date,
                marital_status, blood_group, emergency_contact_name, emergency_contact_relation, emergency_contact_phone,
                current_address, permanent_address, city, state, pincode, bank_name, account_holder, account_number, ifsc_code, branch_name)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
           `, [
-            empRecord.emp_code, empRecord.full_name, empRecord.email, empRecord.phone,
+            cid, empRecord.emp_code, empRecord.full_name, empRecord.email, empRecord.phone,
             empRecord.department, empRecord.designation, empRecord.gender, empRecord.dob,
             empRecord.salary, empRecord.joining_date, empRecord.status, empRecord.exit_date,
             empRecord.marital_status, empRecord.blood_group, empRecord.emergency_contact_name,
@@ -315,14 +319,14 @@ router.post('/bulk-import', async (req, res) => {
           try {
             const { hashPassword } = require('../utils/auth');
             const { hash, salt } = hashPassword('Emp@123');
-            const username = empRecord.emp_code.toLowerCase().replace(/[^a-z0-9]/g, '');
+            const username = `${cid}_${empRecord.emp_code.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
             await pool.query(
-              "INSERT IGNORE INTO users (employee_id, username, email, password_hash, salt, role) VALUES (?, ?, ?, ?, ?, 'employee')",
-              [newEmpId, username, empRecord.email, hash, salt]
+              "INSERT IGNORE INTO users (company_id, employee_id, username, email, password_hash, salt, role) VALUES (?, ?, ?, ?, ?, ?, 'employee')",
+              [cid, newEmpId, username, empRecord.email, hash, salt]
             );
             await pool.query(
-              "INSERT INTO notifications (employee_id, title, message, type) VALUES (?, ?, ?, 'info')",
-              [newEmpId, 'Welcome to Employee Portal', `Welcome ${empRecord.full_name}! Your self-service portal is active. You can check-in, apply leaves, and view payslips here. Default password is Emp@123.`]
+              "INSERT INTO notifications (company_id, employee_id, title, message, type) VALUES (?, ?, ?, ?, 'info')",
+              [cid, newEmpId, 'Welcome to Employee Portal', `Welcome ${empRecord.full_name}! Your self-service portal is active. You can check-in, apply leaves, and view payslips here. Default password is Emp@123.`]
             );
           } catch (_) {}
         }
@@ -347,6 +351,7 @@ router.post('/bulk-import', async (req, res) => {
 router.get('/stats', async (req, res) => {
   try {
     const pool = getPool();
+    const cid = req.user.company_id;
     const { start_date = '', end_date = '' } = req.query;
 
     // 1. Overall Headcount & Salary Totals
@@ -359,7 +364,8 @@ router.get('/stats', async (req, res) => {
         COALESCE(AVG(CASE WHEN status IN ('Active', 'Probation') THEN salary ELSE NULL END), 0) AS avg_salary,
         COALESCE(SUM(CASE WHEN status IN ('Active', 'Probation') THEN salary ELSE 0 END), 0) AS total_salary
       FROM employees
-    `);
+      WHERE company_id = ?
+    `, [cid]);
 
     // 2. Gender Ratio Breakdown
     const [[genderStats]] = await pool.query(`
@@ -369,7 +375,8 @@ router.get('/stats', async (req, res) => {
         COALESCE(SUM(CASE WHEN gender = 'Other' THEN 1 ELSE 0 END), 0) AS other,
         COUNT(*) AS total_count
       FROM employees
-    `);
+      WHERE company_id = ?
+    `, [cid]);
 
     const gTotal = genderStats.total_count || 1;
     const genderRatio = {
@@ -390,9 +397,10 @@ router.get('/stats', async (req, res) => {
         ROUND(COALESCE(AVG(salary), 0)) AS avg_salary,
         ROUND(COALESCE(SUM(salary), 0)) AS total_salary
       FROM employees
+      WHERE company_id = ?
       GROUP BY department
       ORDER BY total_count DESC
-    `);
+    `, [cid]);
 
     const departments = byDept.map(d => ({
       department: d.department,
@@ -404,16 +412,16 @@ router.get('/stats', async (req, res) => {
     }));
 
     // 4. Joining Trend (With optional date range filter)
-    const trendParams = [];
-    let trendWhere = '';
+    const trendParams = [cid];
+    let trendWhere = 'WHERE company_id = ?';
     if (start_date && end_date) {
-      trendWhere = 'WHERE joining_date >= ? AND joining_date <= ?';
+      trendWhere += ' AND joining_date >= ? AND joining_date <= ?';
       trendParams.push(start_date, end_date);
     } else if (start_date) {
-      trendWhere = 'WHERE joining_date >= ?';
+      trendWhere += ' AND joining_date >= ?';
       trendParams.push(start_date);
     } else if (end_date) {
-      trendWhere = 'WHERE joining_date <= ?';
+      trendWhere += ' AND joining_date <= ?';
       trendParams.push(end_date);
     }
 
@@ -449,7 +457,8 @@ router.get('/stats', async (req, res) => {
         COUNT(*) AS total_ever,
         COALESCE(SUM(CASE WHEN status IN ('Active', 'Probation') THEN 1 ELSE 0 END), 0) AS current_active
       FROM employees
-    `);
+      WHERE company_id = ?
+    `, [cid]);
     const totalEver = attritionStats.total_ever || 1;
     const departed = attritionStats.departed || 0;
     const attritionRate = totalEver > 0 ? ((departed / totalEver) * 100).toFixed(1) : 0;
@@ -458,8 +467,8 @@ router.get('/stats', async (req, res) => {
     const [allActiveEmps] = await pool.query(`
       SELECT id, emp_code, full_name, department, designation, dob, joining_date, avatar
       FROM employees
-      WHERE status IN ('Active', 'Probation')
-    `);
+      WHERE company_id = ? AND status IN ('Active', 'Probation')
+    `, [cid]);
 
     const upcomingBirthdays = [];
     const upcomingAnniversaries = [];
@@ -513,10 +522,10 @@ router.get('/stats', async (req, res) => {
              e.emp_code, e.full_name, e.department, e.designation, e.avatar
       FROM leaves l
       JOIN employees e ON l.employee_id = e.id
-      WHERE l.status = 'Pending'
+      WHERE l.company_id = ? AND l.status = 'Pending'
       ORDER BY l.id DESC
       LIMIT 6
-    `);
+    `, [cid]);
 
     res.json({
       ...totals,
@@ -541,9 +550,9 @@ router.get('/:id', async (req, res) => {
       SELECT e.*, m.full_name AS manager_name, m.emp_code AS manager_code
       FROM employees e
       LEFT JOIN employees m ON e.manager_id = m.id
-      WHERE e.id = ?
+      WHERE e.id = ? AND e.company_id = ?
     `;
-    const [rows] = await getPool().query(sql, [req.params.id]);
+    const [rows] = await getPool().query(sql, [req.params.id, req.user.company_id]);
     if (!rows.length) return res.status(404).json({ message: 'Employee not found.' });
 
     // Also get documents
@@ -562,7 +571,10 @@ router.get('/:id', async (req, res) => {
 // GET /api/employees/:id/documents
 router.get('/:id/documents', async (req, res) => {
   try {
-    const [docs] = await getPool().query(
+    const pool = getPool();
+    const [[emp]] = await pool.query('SELECT id FROM employees WHERE id = ? AND company_id = ?', [req.params.id, req.user.company_id]);
+    if (!emp) return res.status(404).json({ message: 'Employee not found.' });
+    const [docs] = await pool.query(
       'SELECT * FROM employee_documents WHERE employee_id = ? ORDER BY id DESC',
       [req.params.id]
     );
@@ -573,7 +585,7 @@ router.get('/:id/documents', async (req, res) => {
   }
 });
 
-// POST /api/employees/:id/documents  (Upload Document: Aadhaar, PAN, Offer Letter, Resume)
+// POST /api/employees/:id/documents
 router.post('/:id/documents', async (req, res) => {
   try {
     const { doc_type, file_name, base64 } = req.body;
@@ -581,7 +593,7 @@ router.post('/:id/documents', async (req, res) => {
       return res.status(400).json({ message: 'Document type and file content are required.' });
     }
     const pool = getPool();
-    const [emp] = await pool.query('SELECT id, full_name FROM employees WHERE id = ?', [req.params.id]);
+    const [emp] = await pool.query('SELECT id, full_name FROM employees WHERE id = ? AND company_id = ?', [req.params.id, req.user.company_id]);
     if (!emp.length) return res.status(404).json({ message: 'Employee not found.' });
 
     const saved = await saveDocument({
@@ -618,6 +630,8 @@ router.post('/:id/documents', async (req, res) => {
 router.delete('/:id/documents/:docId', async (req, res) => {
   try {
     const pool = getPool();
+    const [[emp]] = await pool.query('SELECT id FROM employees WHERE id = ? AND company_id = ?', [req.params.id, req.user.company_id]);
+    if (!emp) return res.status(404).json({ message: 'Employee not found.' });
     const [result] = await pool.query(
       'DELETE FROM employee_documents WHERE id = ? AND employee_id = ?',
       [req.params.docId, req.params.id]
@@ -635,11 +649,11 @@ router.post('/:id/avatar', async (req, res) => {
   try {
     const { avatar } = req.body;
     const pool = getPool();
-    const [rows] = await pool.query('SELECT avatar FROM employees WHERE id = ?', [req.params.id]);
+    const [rows] = await pool.query('SELECT avatar FROM employees WHERE id = ? AND company_id = ?', [req.params.id, req.user.company_id]);
     if (!rows.length) return res.status(404).json({ message: 'Employee not found.' });
 
     const avatarUrl = await processAvatar(avatar, rows[0].avatar);
-    await pool.query('UPDATE employees SET avatar = ? WHERE id = ?', [avatarUrl, req.params.id]);
+    await pool.query('UPDATE employees SET avatar = ? WHERE id = ? AND company_id = ?', [avatarUrl, req.params.id, req.user.company_id]);
 
     res.json({ message: 'Profile photo updated.', avatar: avatarUrl });
   } catch (err) {
@@ -656,13 +670,14 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ message: 'Please fix the errors.', errors });
 
     const pool = getPool();
+    const cid = req.user.company_id;
     const [dup] = await pool.query(
-      'SELECT emp_code, email FROM employees WHERE emp_code = ? OR email = ?',
-      [data.emp_code, data.email]
+      'SELECT emp_code, email FROM employees WHERE company_id = ? AND (emp_code = ? OR email = ?)',
+      [cid, data.emp_code, data.email]
     );
     if (dup.length) {
       const msg = dup[0].emp_code === data.emp_code
-        ? 'Employee ID already exists.' : 'Email already exists.';
+        ? 'Employee ID already exists in your company.' : 'Email already exists in your company.';
       return res.status(409).json({ message: msg });
     }
 
@@ -674,11 +689,11 @@ router.post('/', async (req, res) => {
       appendEmployeeToFile(data),
       pool.query(
         `INSERT INTO employees
-         (emp_code, full_name, email, phone, department, designation, gender, dob, salary, joining_date, status, exit_date, avatar,
+         (company_id, emp_code, full_name, email, phone, department, designation, gender, dob, salary, joining_date, status, exit_date, avatar,
           marital_status, blood_group, emergency_contact_name, emergency_contact_relation, emergency_contact_phone,
           current_address, permanent_address, city, state, pincode, bank_name, account_holder, account_number, ifsc_code, branch_name, manager_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [data.emp_code, data.full_name, data.email, data.phone, data.department,
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [cid, data.emp_code, data.full_name, data.email, data.phone, data.department,
          data.designation, data.gender, data.dob, data.salary, data.joining_date,
          data.status, data.exit_date, data.avatar,
          data.marital_status, data.blood_group, data.emergency_contact_name, data.emergency_contact_relation, data.emergency_contact_phone,
@@ -693,19 +708,19 @@ router.post('/', async (req, res) => {
     try {
       const { hashPassword } = require('../utils/auth');
       const { hash, salt } = hashPassword('Emp@123');
-      const username = data.emp_code.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const username = `${cid}_${data.emp_code.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
       await pool.query(
-        "INSERT INTO users (employee_id, username, email, password_hash, salt, role) VALUES (?, ?, ?, ?, ?, 'employee')",
-        [empId, username, data.email, hash, salt]
+        "INSERT INTO users (company_id, employee_id, username, email, password_hash, salt, role) VALUES (?, ?, ?, ?, ?, ?, 'employee')",
+        [cid, empId, username, data.email, hash, salt]
       );
       await pool.query(
-        "INSERT INTO notifications (employee_id, title, message, type) VALUES (?, ?, ?, 'info')",
-        [empId, 'Welcome to Employee Portal', `Welcome ${data.full_name}! Your self-service portal is active. You can check-in, apply leaves, and view payslips here. Default password is Emp@123.`]
+        "INSERT INTO notifications (company_id, employee_id, title, message, type) VALUES (?, ?, ?, ?, 'info')",
+        [cid, empId, 'Welcome to Employee Portal', `Welcome ${data.full_name}! Your self-service portal for ${req.user.company_name || 'your company'} is active.`]
       );
     } catch (_) {}
 
     res.status(201).json({
-      message: 'Employee saved to text file and MySQL database.',
+      message: 'Employee saved to your company directory.',
       id: empId,
       avatar: avatarUrl
     });
@@ -723,15 +738,17 @@ router.put('/:id', async (req, res) => {
       return res.status(400).json({ message: 'Please fix the errors.', errors });
 
     const pool = getPool();
+    const cid = req.user.company_id;
     const [dup] = await pool.query(
-      'SELECT id FROM employees WHERE (emp_code = ? OR email = ?) AND id <> ?',
-      [data.emp_code, data.email, req.params.id]
+      'SELECT id FROM employees WHERE company_id = ? AND (emp_code = ? OR email = ?) AND id <> ?',
+      [cid, data.emp_code, data.email, req.params.id]
     );
     if (dup.length)
-      return res.status(409).json({ message: 'Another employee already has this ID or email.' });
+      return res.status(409).json({ message: 'Another employee in your company already has this ID or email.' });
 
-    const [existing] = await pool.query('SELECT avatar FROM employees WHERE id = ?', [req.params.id]);
-    const oldAvatar = existing.length ? existing[0].avatar : null;
+    const [existing] = await pool.query('SELECT avatar FROM employees WHERE id = ? AND company_id = ?', [req.params.id, cid]);
+    if (!existing.length) return res.status(404).json({ message: 'Employee not found.' });
+    const oldAvatar = existing[0].avatar;
     const avatarUrl = await processAvatar(data.avatar, oldAvatar);
 
     const [result] = await pool.query(
@@ -742,14 +759,14 @@ router.put('/:id', async (req, res) => {
          marital_status=?, blood_group=?, emergency_contact_name=?, emergency_contact_relation=?, emergency_contact_phone=?,
          current_address=?, permanent_address=?, city=?, state=?, pincode=?,
          bank_name=?, account_holder=?, account_number=?, ifsc_code=?, branch_name=?, manager_id=?
-       WHERE id=?`,
+       WHERE id=? AND company_id=?`,
       [data.emp_code, data.full_name, data.email, data.phone, data.department,
        data.designation, data.gender, data.dob, data.salary, data.joining_date,
        data.status, data.exit_date, avatarUrl,
        data.marital_status, data.blood_group, data.emergency_contact_name, data.emergency_contact_relation, data.emergency_contact_phone,
        data.current_address, data.permanent_address, data.city, data.state, data.pincode,
        data.bank_name, data.account_holder, data.account_number, data.ifsc_code, data.branch_name, data.manager_id,
-       req.params.id]
+       req.params.id, cid]
     );
     if (!result.affectedRows) return res.status(404).json({ message: 'Employee not found.' });
     res.json({ message: 'Employee updated successfully.', avatar: avatarUrl });
@@ -762,7 +779,7 @@ router.put('/:id', async (req, res) => {
 // DELETE /api/employees/:id
 router.delete('/:id', async (req, res) => {
   try {
-    const [result] = await getPool().query('DELETE FROM employees WHERE id = ?', [req.params.id]);
+    const [result] = await getPool().query('DELETE FROM employees WHERE id = ? AND company_id = ?', [req.params.id, req.user.company_id]);
     if (!result.affectedRows) return res.status(404).json({ message: 'Employee not found.' });
     res.json({ message: 'Employee deleted.' });
   } catch (err) {

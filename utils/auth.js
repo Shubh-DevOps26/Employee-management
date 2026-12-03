@@ -112,16 +112,34 @@ async function authenticateUser(req, res, next) {
   try {
     const pool = getPool();
     const [rows] = await pool.query(
-      `SELECT u.id, u.employee_id, u.username, u.email, u.role,
-              e.emp_code, e.full_name, e.department, e.designation, e.avatar, e.status
+      `SELECT u.id, u.company_id, u.employee_id, u.username, u.email, u.role,
+              e.emp_code, e.full_name, e.department, e.designation, e.avatar, e.status,
+              c.name AS company_name, c.company_code, c.plan AS company_plan, c.status AS company_status
        FROM users u
        LEFT JOIN employees e ON u.employee_id = e.id
+       LEFT JOIN companies c ON u.company_id = c.id
        WHERE u.id = ?`,
       [decoded.userId]
     );
 
     if (rows.length) {
-      req.user = rows[0];
+      const user = rows[0];
+      user.company_id = Number(user.company_id) || 1;
+      // Allow Super Admin to switch active tenant context via token
+      if (user.role === 'super_admin' && decoded.companyId && Number(decoded.companyId) !== user.company_id) {
+        const [[targetCo]] = await pool.query(
+          'SELECT id, name, company_code, plan, status FROM companies WHERE id = ?',
+          [Number(decoded.companyId)]
+        );
+        if (targetCo) {
+          user.company_id = targetCo.id;
+          user.company_name = targetCo.name;
+          user.company_code = targetCo.company_code;
+          user.company_plan = targetCo.plan;
+          user.company_status = targetCo.status;
+        }
+      }
+      req.user = user;
     } else {
       req.user = null;
     }
@@ -140,7 +158,11 @@ function requireAuth(allowedRoles = []) {
       return res.status(401).json({ message: 'Authentication required. Please login.' });
     }
 
-    if (allowedRoles.length && !allowedRoles.includes(req.user.role)) {
+    if (req.user.role !== 'super_admin' && req.user.company_status === 'Suspended') {
+      return res.status(403).json({ message: 'This company workspace has been suspended. Contact platform support.' });
+    }
+
+    if (allowedRoles.length && req.user.role !== 'super_admin' && !allowedRoles.includes(req.user.role)) {
       return res.status(403).json({ message: 'Access denied: insufficient permissions.' });
     }
 
@@ -155,8 +177,11 @@ function requirePageAuth(allowedRoles = []) {
       return res.redirect('/login');
     }
 
-    if (allowedRoles.length && !allowedRoles.includes(req.user.role)) {
-      // If employee tries to view admin/hr pages, redirect to their ESS portal
+    if (req.user.role !== 'super_admin' && req.user.company_status === 'Suspended') {
+      return res.status(403).send('This company workspace is currently suspended. Please contact your administrator.');
+    }
+
+    if (allowedRoles.length && req.user.role !== 'super_admin' && !allowedRoles.includes(req.user.role)) {
       if (req.user.role === 'employee') {
         return res.redirect('/portal');
       }

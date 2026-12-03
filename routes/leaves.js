@@ -1,7 +1,9 @@
 const express = require('express');
 const { getPool } = require('../config/db');
+const { requireAuth } = require('../utils/auth');
 
 const router = express.Router();
+router.use(requireAuth(['admin', 'hr', 'super_admin']));
 
 function getTodayStr() {
   const d = new Date();
@@ -11,12 +13,12 @@ function getTodayStr() {
   return `${y}-${m}-${day}`;
 }
 
-async function notifyEmployee(pool, employeeId, title, message) {
+async function notifyEmployee(pool, companyId, employeeId, title, message) {
   try {
     await pool.query(
-      `INSERT INTO notifications (employee_id, title, message, type)
-       VALUES (?, ?, ?, 'leave')`,
-      [employeeId, title, message]
+      `INSERT INTO notifications (company_id, employee_id, title, message, type)
+       VALUES (?, ?, ?, ?, 'leave')`,
+      [companyId, employeeId, title, message]
     );
   } catch (_) {}
 }
@@ -25,6 +27,7 @@ async function notifyEmployee(pool, employeeId, title, message) {
 router.get('/stats', async (req, res) => {
   try {
     const pool = getPool();
+    const cid = req.user.company_id;
     const today = getTodayStr();
 
     const [[stats]] = await pool.query(`
@@ -35,13 +38,14 @@ router.get('/stats', async (req, res) => {
         COALESCE(SUM(CASE WHEN status = 'Rejected' THEN 1 ELSE 0 END), 0) AS rejected,
         COALESCE(SUM(CASE WHEN status = 'Approved' THEN days ELSE 0 END), 0) AS approved_days
       FROM leaves
-    `);
+      WHERE company_id = ?
+    `, [cid]);
 
     const [[todayRow]] = await pool.query(
       `SELECT COUNT(DISTINCT employee_id) AS on_leave_today
        FROM leaves
-       WHERE status = 'Approved' AND ? BETWEEN start_date AND end_date`,
-      [today]
+       WHERE company_id = ? AND status = 'Approved' AND ? BETWEEN start_date AND end_date`,
+      [cid, today]
     );
 
     const [byType] = await pool.query(`
@@ -50,9 +54,10 @@ router.get('/stats', async (req, res) => {
              COALESCE(SUM(CASE WHEN status = 'Approved' THEN days ELSE 0 END), 0) AS approved_days,
              COALESCE(SUM(CASE WHEN status = 'Pending' THEN 1 ELSE 0 END), 0) AS pending_count
       FROM leaves
+      WHERE company_id = ?
       GROUP BY leave_type
       ORDER BY total DESC
-    `);
+    `, [cid]);
 
     const [byDept] = await pool.query(`
       SELECT e.department,
@@ -61,9 +66,10 @@ router.get('/stats', async (req, res) => {
              COALESCE(SUM(CASE WHEN l.status = 'Pending' THEN 1 ELSE 0 END), 0) AS pending_count
       FROM leaves l
       JOIN employees e ON l.employee_id = e.id
+      WHERE l.company_id = ?
       GROUP BY e.department
       ORDER BY approved_days DESC, total DESC
-    `);
+    `, [cid]);
 
     res.json({
       total: Number(stats?.total) || 0,
@@ -85,20 +91,21 @@ router.get('/stats', async (req, res) => {
 router.get('/balance/:employeeId', async (req, res) => {
   try {
     const pool = getPool();
+    const cid = req.user.company_id;
     const empId = Number(req.params.employeeId);
     if (!empId) return res.status(400).json({ message: 'Invalid employee ID.' });
 
     const [[emp]] = await pool.query(
-      'SELECT id, emp_code, full_name, department, designation, avatar FROM employees WHERE id = ?',
-      [empId]
+      'SELECT id, emp_code, full_name, department, designation, avatar FROM employees WHERE id = ? AND company_id = ?',
+      [empId, cid]
     );
     if (!emp) return res.status(404).json({ message: 'Employee not found.' });
 
     const [apps] = await pool.query(
       `SELECT id, leave_type, start_date, end_date, days, status
        FROM leaves
-       WHERE employee_id = ? AND YEAR(start_date) = YEAR(CURDATE())`,
-      [empId]
+       WHERE company_id = ? AND employee_id = ? AND YEAR(start_date) = YEAR(CURDATE())`,
+      [cid, empId]
     );
 
     const totalAllowance = 18;
@@ -123,7 +130,7 @@ router.get('/balance/:employeeId', async (req, res) => {
 
     const { start_date = '', end_date = '', exclude_id = '' } = req.query;
     if (start_date && end_date) {
-      const params = [emp.department, empId, end_date, start_date];
+      const params = [cid, emp.department, empId, end_date, start_date];
       let excludeClause = '';
       if (exclude_id) {
         excludeClause = 'AND l.id != ?';
@@ -134,7 +141,8 @@ router.get('/balance/:employeeId', async (req, res) => {
                 e.id AS employee_id, e.full_name, e.emp_code, e.designation, e.avatar
          FROM leaves l
          JOIN employees e ON l.employee_id = e.id
-         WHERE e.department = ?
+         WHERE l.company_id = ?
+           AND e.department = ?
            AND l.employee_id != ?
            AND l.status IN ('Approved', 'Pending')
            AND l.start_date <= ?
@@ -171,6 +179,7 @@ router.get('/balance/:employeeId', async (req, res) => {
 router.get('/calendar', async (req, res) => {
   try {
     const pool = getPool();
+    const cid = req.user.company_id;
     const today = getTodayStr();
     const month = String(req.query.month || today.slice(0, 7)).slice(0, 7);
     const [y, m] = month.split('-').map(Number);
@@ -185,11 +194,12 @@ router.get('/calendar', async (req, res) => {
               e.emp_code, e.full_name, e.department, e.designation, e.avatar
        FROM leaves l
        JOIN employees e ON l.employee_id = e.id
-       WHERE l.status IN ('Approved', 'Pending')
+       WHERE l.company_id = ?
+         AND l.status IN ('Approved', 'Pending')
          AND l.start_date <= ?
          AND l.end_date >= ?
        ORDER BY l.start_date ASC, e.full_name ASC`,
-      [monthEnd, monthStart]
+      [cid, monthEnd, monthStart]
     );
 
     const [onLeaveToday] = await pool.query(
@@ -197,9 +207,9 @@ router.get('/calendar', async (req, res) => {
               e.emp_code, e.full_name, e.department, e.designation, e.avatar
        FROM leaves l
        JOIN employees e ON l.employee_id = e.id
-       WHERE l.status = 'Approved' AND ? BETWEEN l.start_date AND l.end_date
+       WHERE l.company_id = ? AND l.status = 'Approved' AND ? BETWEEN l.start_date AND l.end_date
        ORDER BY e.full_name ASC`,
-      [today]
+      [cid, today]
     );
 
     res.json({ month, today, events, onLeaveToday });
@@ -221,8 +231,9 @@ router.get('/', async (req, res) => {
       search = ''
     } = req.query;
     const pool = getPool();
-    const where = [];
-    const params = [];
+    const cid = req.user.company_id;
+    const where = ['l.company_id = ?'];
+    const params = [cid];
 
     if (status.trim()) {
       where.push('l.status = ?');
@@ -253,7 +264,7 @@ router.get('/', async (req, res) => {
       params.push(pat, pat, pat);
     }
 
-    const whereClause = where.length ? 'WHERE ' + where.join(' AND ') : '';
+    const whereClause = 'WHERE ' + where.join(' AND ');
     const sql = `
       SELECT l.id, l.employee_id, l.leave_type, l.start_date, l.end_date, l.days,
              l.reason, l.status, l.admin_remark, l.created_at,
@@ -305,19 +316,19 @@ router.post('/', async (req, res) => {
     }
 
     const pool = getPool();
-    const [emp] = await pool.query('SELECT id, full_name FROM employees WHERE id = ?', [employee_id]);
+    const cid = req.user.company_id;
+    const [emp] = await pool.query('SELECT id, full_name FROM employees WHERE id = ? AND company_id = ?', [employee_id, cid]);
     if (!emp.length) {
-      return res.status(404).json({ message: 'Selected employee does not exist.' });
+      return res.status(404).json({ message: 'Selected employee does not exist in your company.' });
     }
 
-    // Prevent overlapping duplicate Pending/Approved leaves for the same employee
     const [existingOverlap] = await pool.query(
       `SELECT id, start_date, end_date, status
        FROM leaves
-       WHERE employee_id = ? AND status IN ('Pending', 'Approved')
+       WHERE company_id = ? AND employee_id = ? AND status IN ('Pending', 'Approved')
          AND start_date <= ? AND end_date >= ?
        LIMIT 1`,
-      [employee_id, end_date, start_date]
+      [cid, employee_id, end_date, start_date]
     );
     if (existingOverlap.length) {
       const ex = existingOverlap[0];
@@ -332,16 +343,16 @@ router.post('/', async (req, res) => {
     const initialStatus = ['Pending', 'Approved'].includes(status) ? status : 'Pending';
 
     const [result] = await pool.query(
-      `INSERT INTO leaves (employee_id, leave_type, start_date, end_date, days, reason, status, admin_remark)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [employee_id, leave_type, start_date, end_date, days, reason.trim(), initialStatus, admin_remark.trim() || null]
+      `INSERT INTO leaves (company_id, employee_id, leave_type, start_date, end_date, days, reason, status, admin_remark)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [cid, employee_id, leave_type, start_date, end_date, days, reason.trim(), initialStatus, admin_remark.trim() || null]
     );
 
     const notifTitle = initialStatus === 'Approved' ? 'Leave Pre-Approved' : 'Leave Submitted';
     const notifMsg = initialStatus === 'Approved'
       ? `HR has logged and approved your ${leave_type} (${days} day${days > 1 ? 's' : ''}: ${start_date} to ${end_date}).`
       : `A ${leave_type} request for ${days} day${days > 1 ? 's' : ''} (${start_date} to ${end_date}) has been submitted.`;
-    await notifyEmployee(pool, employee_id, notifTitle, notifMsg);
+    await notifyEmployee(pool, cid, employee_id, notifTitle, notifMsg);
 
     res.status(201).json({
       message: `Leave ${initialStatus === 'Approved' ? 'approved & logged' : 'applied'} successfully for ${emp[0].full_name} (${days} day${days > 1 ? 's' : ''}).`,
@@ -353,7 +364,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-// PUT /api/leaves/bulk-status (Bulk Approve or Reject Leaves)
+// PUT /api/leaves/bulk-status
 router.put('/bulk-status', async (req, res) => {
   try {
     const { ids = [], status, admin_remark = '' } = req.body;
@@ -370,10 +381,11 @@ router.put('/bulk-status', async (req, res) => {
     }
 
     const pool = getPool();
+    const cid = req.user.company_id;
     const placeholders = cleanIds.map(() => '?').join(',');
     const [targetLeaves] = await pool.query(
-      `SELECT id, employee_id, leave_type, start_date, end_date, days FROM leaves WHERE id IN (${placeholders})`,
-      cleanIds
+      `SELECT id, employee_id, leave_type, start_date, end_date, days FROM leaves WHERE company_id = ? AND id IN (${placeholders})`,
+      [cid, ...cleanIds]
     );
 
     if (!targetLeaves.length) {
@@ -382,14 +394,15 @@ router.put('/bulk-status', async (req, res) => {
 
     const remarkText = admin_remark.trim() || null;
     await pool.query(
-      `UPDATE leaves SET status = ?, admin_remark = ? WHERE id IN (${placeholders})`,
-      [status, remarkText, ...cleanIds]
+      `UPDATE leaves SET status = ?, admin_remark = ? WHERE company_id = ? AND id IN (${placeholders})`,
+      [status, remarkText, cid, ...cleanIds]
     );
 
     const remarkSuffix = remarkText ? ` Remark: ${remarkText}` : '';
     for (const lv of targetLeaves) {
       await notifyEmployee(
         pool,
+        cid,
         lv.employee_id,
         `Leave ${status}`,
         `Your ${lv.leave_type} (${String(lv.start_date).slice(0, 10)} to ${String(lv.end_date).slice(0, 10)}) has been ${status.toLowerCase()}.${remarkSuffix}`
@@ -406,7 +419,7 @@ router.put('/bulk-status', async (req, res) => {
   }
 });
 
-// PUT /api/leaves/:id/status  (Approve or Reject Leave)
+// PUT /api/leaves/:id/status
 router.put('/:id/status', async (req, res) => {
   try {
     const { status, admin_remark = '' } = req.body;
@@ -415,9 +428,10 @@ router.put('/:id/status', async (req, res) => {
     }
 
     const pool = getPool();
+    const cid = req.user.company_id;
     const [[leaveRow]] = await pool.query(
-      'SELECT id, employee_id, leave_type, start_date, end_date, days FROM leaves WHERE id = ?',
-      [req.params.id]
+      'SELECT id, employee_id, leave_type, start_date, end_date, days FROM leaves WHERE id = ? AND company_id = ?',
+      [req.params.id, cid]
     );
 
     if (!leaveRow) {
@@ -426,13 +440,14 @@ router.put('/:id/status', async (req, res) => {
 
     const remarkText = admin_remark.trim() || null;
     await pool.query(
-      'UPDATE leaves SET status = ?, admin_remark = ? WHERE id = ?',
-      [status, remarkText, req.params.id]
+      'UPDATE leaves SET status = ?, admin_remark = ? WHERE id = ? AND company_id = ?',
+      [status, remarkText, req.params.id, cid]
     );
 
     const remarkSuffix = remarkText ? ` Remark: ${remarkText}` : '';
     await notifyEmployee(
       pool,
+      cid,
       leaveRow.employee_id,
       `Leave ${status}`,
       `Your ${leaveRow.leave_type} request (${String(leaveRow.start_date).slice(0, 10)} to ${String(leaveRow.end_date).slice(0, 10)}) has been ${status.toLowerCase()}.${remarkSuffix}`
@@ -449,7 +464,7 @@ router.put('/:id/status', async (req, res) => {
 router.delete('/:id', async (req, res) => {
   try {
     const pool = getPool();
-    const [result] = await pool.query('DELETE FROM leaves WHERE id = ?', [req.params.id]);
+    const [result] = await pool.query('DELETE FROM leaves WHERE id = ? AND company_id = ?', [req.params.id, req.user.company_id]);
     if (!result.affectedRows) {
       return res.status(404).json({ message: 'Leave record not found.' });
     }

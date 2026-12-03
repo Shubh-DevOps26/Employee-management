@@ -685,6 +685,9 @@ kbd{background:var(--soft);border:1px solid var(--line);border-radius:6px;paddin
     <a class="nav" data-tip="Employee Portal" href="/portal" aria-label="Portal">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
     </a>
+    <a class="nav" id="navSaasAdmin" data-tip="SaaS Super Admin" href="/saas-admin" aria-label="SaaS Console" style="display:none;color:var(--primary)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+    </a>
     <div class="spacer"></div>
     <button class="nav" id="themeBtn" data-tip="Dark / Light mode" title="Toggle theme" aria-label="Theme">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -696,7 +699,7 @@ kbd{background:var(--soft);border:1px solid var(--line);border-radius:6px;paddin
 
   <section class="list-panel">
     <div class="lp-top">
-      <div class="crumb">Company &nbsp;›&nbsp; <b>Employees</b></div>
+      <div class="crumb"><span id="wsCompanyCrumb">Company</span> &nbsp;›&nbsp; <b>Employees</b></div>
       <div class="lp-title">
         <h1>Employees <span class="pill" id="newPill" style="display:none"></span></h1>
         <div style="display:flex;gap:6px">
@@ -1560,18 +1563,25 @@ function renderOverview(el) {
   const top = [...all].sort((a, b) => b.salary - a.salary).slice(0, 5);
   const mini = e => `<div class="mini" data-pick="${e.id}">${avatar(e)}<div><div class="n">${esc(e.full_name)}</div><div class="d">${esc(e.designation)} · ${money(e.salary)}</div></div></div>`;
 
+  const curWs = JSON.parse(localStorage.getItem('current_user') || '{}');
+  const wsTitle = curWs.company_name ? `${esc(curWs.company_name)} · ${esc(curWs.company_code || 'COMP01')}` : 'Workforce Intelligence';
+  const saasBtn = curWs.role === 'super_admin'
+    ? `<a class="btn sm" href="/saas-admin" style="border-color:var(--primary);color:var(--primary)">🛡️ SaaS Console</a>`
+    : '';
+
   el.innerHTML = `
   <div class="dhead">
     <button class="back" id="backBtn">‹</button>
     <div class="who">
-      <div class="exec-badge">
+      <div class="exec-badge" style="cursor:pointer" title="Click to copy workspace code" onclick="navigator.clipboard?.writeText('${esc(curWs.company_code || 'COMP01')}')">
         <span class="live-beacon-sm"></span>
-        <span>Workforce Intelligence</span>
+        <span>${wsTitle}</span>
       </div>
       <h2>Executive Analytics &amp; Overview</h2>
       <div class="role">Real-time metrics, headcount analysis, diversity, and upcoming milestones</div>
     </div>
     <div class="dhead-actions">
+      ${saasBtn}
       <a class="btn primary sm" href="/report" style="box-shadow:0 4px 14px rgba(79,70,229,.3)">📊 Full Report ›</a>
     </div>
   </div>
@@ -2497,7 +2507,27 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- init ---------- */
+async function syncWorkspaceBanner() {
+  try {
+    const info = await api('/api/auth/company-info');
+    if (info && info.company) {
+      const cur = JSON.parse(localStorage.getItem('current_user') || '{}');
+      cur.company_id = info.company.id;
+      cur.company_name = info.company.name;
+      cur.company_code = info.company.company_code;
+      cur.company_plan = info.company.plan;
+      localStorage.setItem('current_user', JSON.stringify(cur));
+      const crumb = $('#wsCompanyCrumb');
+      if (crumb) crumb.textContent = `${info.company.name} (${info.company.company_code})`;
+      if (cur.role === 'super_admin' && $('#navSaasAdmin')) {
+        $('#navSaasAdmin').style.display = 'grid';
+      }
+    }
+  } catch (_) {}
+}
+
 (async function init() {
+  await syncWorkspaceBanner();
   await load(false);
   const urlParams = new URLSearchParams(location.search);
   const eid = urlParams.get('edit');

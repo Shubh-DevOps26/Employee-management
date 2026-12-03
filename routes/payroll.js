@@ -1,8 +1,10 @@
 const express = require('express');
 const { getPool } = require('../config/db');
 const { sendEmail } = require('../utils/mailer');
+const { requireAuth } = require('../utils/auth');
 
 const router = express.Router();
+router.use(requireAuth(['admin', 'hr', 'super_admin']));
 
 function getCurrentMonthStr() {
   const d = new Date();
@@ -52,6 +54,7 @@ function calculateStructure(grossSalary, absentDays = 0, workingDays = 30) {
 router.get('/', async (req, res) => {
   try {
     const month = (req.query.month || getCurrentMonthStr()).slice(0, 7);
+    const cid = req.user.company_id;
     const pool = getPool();
 
     const sql = `
@@ -60,10 +63,10 @@ router.get('/', async (req, res) => {
              e.designation, e.joining_date, e.avatar
       FROM payroll p
       JOIN employees e ON p.employee_id = e.id
-      WHERE p.month = ?
+      WHERE p.month = ? AND p.company_id = ?
       ORDER BY e.full_name ASC
     `;
-    const [rows] = await pool.query(sql, [month]);
+    const [rows] = await pool.query(sql, [month, cid]);
 
     const totalGross = rows.reduce((s, r) => s + Number(r.gross_salary), 0);
     const totalDeductions = rows.reduce((s, r) => s + Number(r.pf_deduction) + Number(r.tax_deduction) + Number(r.lop_deduction), 0);
@@ -92,14 +95,15 @@ router.get('/', async (req, res) => {
 router.post('/run', async (req, res) => {
   try {
     const month = (req.body.month || getCurrentMonthStr()).slice(0, 7);
+    const cid = req.user.company_id;
     const pool = getPool();
 
-    // Fetch active employees
+    // Fetch active employees in current company
     const [employees] = await pool.query(`
       SELECT id, full_name, emp_code, salary 
       FROM employees 
-      WHERE status = 'Active'
-    `);
+      WHERE company_id = ? AND status = 'Active'
+    `, [cid]);
 
     if (!employees.length) {
       return res.status(400).json({ message: 'No active employees found to run payroll.' });
@@ -109,9 +113,9 @@ router.post('/run', async (req, res) => {
     const [attRows] = await pool.query(`
       SELECT employee_id, COUNT(*) AS absent_count
       FROM attendance
-      WHERE DATE_FORMAT(date, '%Y-%m') = ? AND status = 'Absent'
+      WHERE company_id = ? AND DATE_FORMAT(date, '%Y-%m') = ? AND status = 'Absent'
       GROUP BY employee_id
-    `, [month]);
+    `, [cid, month]);
 
     const absentMap = {};
     attRows.forEach(a => { absentMap[a.employee_id] = Number(a.absent_count); });
@@ -124,8 +128,8 @@ router.post('/run', async (req, res) => {
 
       await pool.query(`
         INSERT INTO payroll 
-          (employee_id, month, gross_salary, basic, hra, allowances, pf_deduction, tax_deduction, lop_deduction, net_salary, working_days, paid_days, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Generated')
+          (company_id, employee_id, month, gross_salary, basic, hra, allowances, pf_deduction, tax_deduction, lop_deduction, net_salary, working_days, paid_days, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Generated')
         ON DUPLICATE KEY UPDATE
           gross_salary = VALUES(gross_salary),
           basic = VALUES(basic),
@@ -138,7 +142,7 @@ router.post('/run', async (req, res) => {
           working_days = VALUES(working_days),
           paid_days = VALUES(paid_days)
       `, [
-        emp.id, month, calc.gross_salary, calc.basic, calc.hra, calc.allowances,
+        cid, emp.id, month, calc.gross_salary, calc.basic, calc.hra, calc.allowances,
         calc.pf_deduction, calc.tax_deduction, calc.lop_deduction, calc.net_salary,
         calc.working_days, calc.paid_days
       ]);
@@ -160,7 +164,7 @@ router.post('/run', async (req, res) => {
 router.get('/structure/:employee_id', async (req, res) => {
   try {
     const pool = getPool();
-    const [rows] = await pool.query('SELECT id, emp_code, full_name, salary FROM employees WHERE id = ?', [req.params.employee_id]);
+    const [rows] = await pool.query('SELECT id, emp_code, full_name, salary FROM employees WHERE id = ? AND company_id = ?', [req.params.employee_id, req.user.company_id]);
     if (!rows.length) return res.status(404).json({ message: 'Employee not found.' });
 
     const calc = calculateStructure(rows[0].salary);
@@ -177,8 +181,8 @@ router.put('/:id/pay', async (req, res) => {
     const pool = getPool();
     const today = new Date().toISOString().slice(0, 10);
     const [result] = await pool.query(
-      "UPDATE payroll SET status = 'Paid', payment_date = ? WHERE id = ?",
-      [today, req.params.id]
+      "UPDATE payroll SET status = 'Paid', payment_date = ? WHERE id = ? AND company_id = ?",
+      [today, req.params.id, req.user.company_id]
     );
     if (!result.affectedRows) return res.status(404).json({ message: 'Payroll record not found.' });
     res.json({ message: 'Payroll marked as Paid.' });
@@ -196,8 +200,8 @@ router.put('/mark-all-paid', async (req, res) => {
     const pool = getPool();
     const today = new Date().toISOString().slice(0, 10);
     const [result] = await pool.query(
-      "UPDATE payroll SET status = 'Paid', payment_date = ? WHERE month = ?",
-      [today, month]
+      "UPDATE payroll SET status = 'Paid', payment_date = ? WHERE month = ? AND company_id = ?",
+      [today, month, req.user.company_id]
     );
     res.json({ message: `Marked all ${result.affectedRows} payroll records as Paid for ${month}.` });
   } catch (err) {
@@ -214,12 +218,13 @@ router.post('/:id/email', async (req, res) => {
       SELECT p.*, e.emp_code, e.full_name, e.email, e.department, e.designation
       FROM payroll p
       JOIN employees e ON p.employee_id = e.id
-      WHERE p.id = ?
+      WHERE p.id = ? AND p.company_id = ?
     `;
-    const [rows] = await pool.query(sql, [req.params.id]);
+    const [rows] = await pool.query(sql, [req.params.id, req.user.company_id]);
     if (!rows.length) return res.status(404).json({ message: 'Payroll record not found.' });
 
     const p = rows[0];
+    const companyDisplay = req.user.company_name || 'Employee Data Manager';
     const fmt = n => '₹' + Number(n || 0).toLocaleString('en-IN');
 
     const subject = `Payslip for ${p.month} - ${p.full_name} (${p.emp_code})`;
@@ -254,7 +259,7 @@ Employee Data Manager
     const htmlBody = `
       <div style="font-family:'Segoe UI',Roboto,Arial,sans-serif;max-width:600px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden">
         <div style="background:#1f5fd6;color:#ffffff;padding:24px 28px">
-          <h2 style="margin:0;font-size:20px">Employee Data Manager Pvt. Ltd.</h2>
+          <h2 style="margin:0;font-size:20px">${companyDisplay}</h2>
           <p style="margin:4px 0 0;font-size:13px;opacity:0.9">Monthly Salary Payslip - ${p.month}</p>
         </div>
         <div style="padding:24px 28px">

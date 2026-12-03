@@ -1,7 +1,15 @@
 async function api(url, options = {}) {
-  const config = { credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, ...options };
-  if (options.body) config.body = JSON.stringify(options.body);
+  const token = localStorage.getItem('auth_token');
+  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  const config = { credentials: 'same-origin', ...options, headers };
+  if (options.body && typeof options.body === 'object') config.body = JSON.stringify(options.body);
   const res = await fetch(url, config);
+  if (res.status === 401) {
+    localStorage.removeItem('auth_token');
+    window.location.href = '/login';
+    throw new Error('Session expired. Please login.');
+  }
   let data = {};
   try { data = await res.json(); } catch (_) {}
   if (!res.ok) {

@@ -22,13 +22,32 @@ async function initDatabase() {
     dateStrings: true
   });
 
-  // 3) Tables create karo
+  // 3) Tables create karo (Multi-Company SaaS)
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS companies (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      company_code VARCHAR(30) NOT NULL UNIQUE,
+      name VARCHAR(150) NOT NULL,
+      slug VARCHAR(100) NOT NULL UNIQUE,
+      industry VARCHAR(80) DEFAULT 'Technology',
+      plan ENUM('Free', 'Pro', 'Enterprise') NOT NULL DEFAULT 'Pro',
+      status ENUM('Active', 'Suspended') NOT NULL DEFAULT 'Active',
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )`);
+
+  // Seed default Company #1 so existing single-tenant records remain intact
+  await pool.query(`
+    INSERT IGNORE INTO companies (id, company_code, name, slug, industry, plan, status)
+    VALUES (1, 'COMP01', 'Default Organization', 'default-organization', 'Technology', 'Enterprise', 'Active')
+  `);
+
   await pool.query(`
     CREATE TABLE IF NOT EXISTS employees (
       id INT AUTO_INCREMENT PRIMARY KEY,
-      emp_code VARCHAR(20) NOT NULL UNIQUE,
+      company_id INT NOT NULL DEFAULT 1,
+      emp_code VARCHAR(20) NOT NULL,
       full_name VARCHAR(100) NOT NULL,
-      email VARCHAR(150) NOT NULL UNIQUE,
+      email VARCHAR(150) NOT NULL,
       phone VARCHAR(15) NOT NULL,
       department VARCHAR(50) NOT NULL,
       designation VARCHAR(80) NOT NULL,
@@ -55,7 +74,9 @@ async function initDatabase() {
       ifsc_code VARCHAR(20) DEFAULT NULL,
       branch_name VARCHAR(100) DEFAULT NULL,
       manager_id INT DEFAULT NULL,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uniq_comp_emp_code (company_id, emp_code),
+      UNIQUE KEY uniq_comp_email (company_id, email)
     )`);
 
   // Existing table columns auto-migration
@@ -251,7 +272,7 @@ async function initDatabase() {
     )
   `);
 
-  // Internal Chat Messages Table (Channels + Direct Messages)
+  // Internal Chat Messages Table (Channels + Direct Messages + Delivery Status + Attachments)
   await pool.query(`
     CREATE TABLE IF NOT EXISTS chat_messages (
       id INT AUTO_INCREMENT PRIMARY KEY,
@@ -261,13 +282,51 @@ async function initDatabase() {
       sender_avatar VARCHAR(255) DEFAULT NULL,
       recipient_user_id INT DEFAULT NULL,
       channel VARCHAR(60) NOT NULL DEFAULT 'general',
-      message TEXT NOT NULL,
+      message TEXT DEFAULT NULL,
       is_read BOOLEAN NOT NULL DEFAULT FALSE,
+      delivery_status ENUM('sent', 'delivered', 'read') NOT NULL DEFAULT 'sent',
+      delivered_at DATETIME DEFAULT NULL,
+      read_at DATETIME DEFAULT NULL,
+      attachment_url VARCHAR(500) DEFAULT NULL,
+      attachment_name VARCHAR(255) DEFAULT NULL,
+      attachment_type VARCHAR(100) DEFAULT NULL,
+      attachment_size INT DEFAULT 0,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (sender_user_id) REFERENCES users(id) ON DELETE CASCADE,
       FOREIGN KEY (recipient_user_id) REFERENCES users(id) ON DELETE CASCADE
     )
   `);
+
+  // Per-User Read Receipts Table for Channels & DMs
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS chat_read_receipts (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      message_id INT NOT NULL,
+      user_id INT NOT NULL,
+      reader_name VARCHAR(100) NOT NULL,
+      reader_avatar VARCHAR(255) DEFAULT NULL,
+      read_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uniq_msg_reader (message_id, user_id),
+      FOREIGN KEY (message_id) REFERENCES chat_messages(id) ON DELETE CASCADE,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    )
+  `);
+
+  // Safe migrations for existing users & chat_messages tables
+  const chatMigrations = [
+    "ALTER TABLE users ADD COLUMN last_seen_at DATETIME DEFAULT NULL",
+    "ALTER TABLE chat_messages MODIFY COLUMN message TEXT DEFAULT NULL",
+    "ALTER TABLE chat_messages ADD COLUMN delivery_status ENUM('sent', 'delivered', 'read') NOT NULL DEFAULT 'sent'",
+    "ALTER TABLE chat_messages ADD COLUMN delivered_at DATETIME DEFAULT NULL",
+    "ALTER TABLE chat_messages ADD COLUMN read_at DATETIME DEFAULT NULL",
+    "ALTER TABLE chat_messages ADD COLUMN attachment_url VARCHAR(500) DEFAULT NULL",
+    "ALTER TABLE chat_messages ADD COLUMN attachment_name VARCHAR(255) DEFAULT NULL",
+    "ALTER TABLE chat_messages ADD COLUMN attachment_type VARCHAR(100) DEFAULT NULL",
+    "ALTER TABLE chat_messages ADD COLUMN attachment_size INT DEFAULT 0"
+  ];
+  for (const q of chatMigrations) {
+    try { await pool.query(q); } catch (_) {}
+  }
 
   // Meeting Scheduler & Participants Tables
   await pool.query(`
@@ -300,45 +359,94 @@ async function initDatabase() {
     )
   `);
 
-  // Seed default admin and hr accounts if not present
+  // Seed default admin, hr, and super_admin accounts if not present
+  const saasMigrations = [
+    "ALTER TABLE employees ADD COLUMN company_id INT NOT NULL DEFAULT 1",
+    "ALTER TABLE attendance ADD COLUMN company_id INT NOT NULL DEFAULT 1",
+    "ALTER TABLE leaves ADD COLUMN company_id INT NOT NULL DEFAULT 1",
+    "ALTER TABLE payroll ADD COLUMN company_id INT NOT NULL DEFAULT 1",
+    "ALTER TABLE users ADD COLUMN company_id INT NOT NULL DEFAULT 1",
+    "ALTER TABLE notifications ADD COLUMN company_id INT NOT NULL DEFAULT 1",
+    "ALTER TABLE celebration_wishes ADD COLUMN company_id INT NOT NULL DEFAULT 1",
+    "ALTER TABLE recognitions ADD COLUMN company_id INT NOT NULL DEFAULT 1",
+    "ALTER TABLE chat_messages ADD COLUMN company_id INT NOT NULL DEFAULT 1",
+    "ALTER TABLE meetings ADD COLUMN company_id INT NOT NULL DEFAULT 1",
+    "ALTER TABLE users MODIFY COLUMN role ENUM('super_admin', 'admin', 'hr', 'employee') NOT NULL DEFAULT 'employee'"
+  ];
+  for (const q of saasMigrations) {
+    try { await pool.query(q); } catch (_) {}
+  }
+
+  // Convert legacy global emp_code/email unique indexes on employees to per-company unique indexes
+  try {
+    await pool.query('ALTER TABLE employees DROP INDEX emp_code');
+  } catch (_) {}
+  try {
+    await pool.query('ALTER TABLE employees DROP INDEX email');
+  } catch (_) {}
+  try {
+    await pool.query('ALTER TABLE employees ADD UNIQUE KEY uniq_comp_emp_code (company_id, emp_code)');
+  } catch (_) {}
+  try {
+    await pool.query('ALTER TABLE employees ADD UNIQUE KEY uniq_comp_email (company_id, email)');
+  } catch (_) {}
+
+  // Backfill company_id on existing child rows from their parent employee/user
+  try {
+    await pool.query('UPDATE attendance a JOIN employees e ON a.employee_id = e.id SET a.company_id = e.company_id WHERE a.company_id != e.company_id');
+    await pool.query('UPDATE leaves l JOIN employees e ON l.employee_id = e.id SET l.company_id = e.company_id WHERE l.company_id != e.company_id');
+    await pool.query('UPDATE payroll p JOIN employees e ON p.employee_id = e.id SET p.company_id = e.company_id WHERE p.company_id != e.company_id');
+    await pool.query('UPDATE notifications n JOIN employees e ON n.employee_id = e.id SET n.company_id = e.company_id WHERE n.company_id != e.company_id');
+  } catch (_) {}
+
   try {
     const { hashPassword } = require('../utils/auth');
 
-    // Admin
-    const [adminExists] = await pool.query("SELECT id FROM users WHERE email = 'admin@company.com' OR role = 'admin'");
-    if (!adminExists.length) {
-      const { hash, salt } = hashPassword('Admin@123');
+    // Platform Super Admin
+    const [saExists] = await pool.query("SELECT id FROM users WHERE role = 'super_admin' OR email = 'superadmin@saas.com'");
+    if (!saExists.length) {
+      const { hash, salt } = hashPassword('Super@123');
       await pool.query(
-        "INSERT INTO users (employee_id, username, email, password_hash, salt, role) VALUES (NULL, 'admin', 'admin@company.com', ?, ?, 'admin')",
+        "INSERT INTO users (company_id, employee_id, username, email, password_hash, salt, role) VALUES (1, NULL, 'superadmin', 'superadmin@saas.com', ?, ?, 'super_admin')",
         [hash, salt]
       );
     }
 
-    // HR
-    const [hrExists] = await pool.query("SELECT id FROM users WHERE email = 'hr@company.com' OR username = 'hr'");
+    // Default Company #1 Admin
+    const [adminExists] = await pool.query("SELECT id FROM users WHERE email = 'admin@company.com' OR (role = 'admin' AND company_id = 1)");
+    if (!adminExists.length) {
+      const { hash, salt } = hashPassword('Admin@123');
+      await pool.query(
+        "INSERT INTO users (company_id, employee_id, username, email, password_hash, salt, role) VALUES (1, NULL, 'admin', 'admin@company.com', ?, ?, 'admin')",
+        [hash, salt]
+      );
+    }
+
+    // Default Company #1 HR
+    const [hrExists] = await pool.query("SELECT id FROM users WHERE email = 'hr@company.com' OR (username = 'hr' AND company_id = 1)");
     if (!hrExists.length) {
       const { hash, salt } = hashPassword('Hr@123');
       await pool.query(
-        "INSERT INTO users (employee_id, username, email, password_hash, salt, role) VALUES (NULL, 'hr', 'hr@company.com', ?, ?, 'hr')",
+        "INSERT INTO users (company_id, employee_id, username, email, password_hash, salt, role) VALUES (1, NULL, 'hr', 'hr@company.com', ?, ?, 'hr')",
         [hash, salt]
       );
     }
 
     // Provision user accounts for any existing employees
-    const [allEmps] = await pool.query("SELECT id, emp_code, email, full_name FROM employees");
+    const [allEmps] = await pool.query("SELECT id, company_id, emp_code, email, full_name FROM employees");
     for (const emp of allEmps) {
       const [u] = await pool.query("SELECT id FROM users WHERE employee_id = ? OR email = ?", [emp.id, emp.email]);
       if (!u.length) {
         const { hash, salt } = hashPassword('Emp@123');
-        const username = emp.emp_code.toLowerCase().replace(/[^a-z0-9]/g, '') || `emp_${emp.id}`;
+        const username = `${emp.company_id || 1}_${emp.emp_code.toLowerCase().replace(/[^a-z0-9]/g, '') || `emp_${emp.id}`}`;
         try {
           await pool.query(
-            "INSERT INTO users (employee_id, username, email, password_hash, salt, role) VALUES (?, ?, ?, ?, ?, 'employee')",
-            [emp.id, username, emp.email, hash, salt]
+            "INSERT INTO users (company_id, employee_id, username, email, password_hash, salt, role) VALUES (?, ?, ?, ?, ?, ?, 'employee')",
+            [emp.company_id || 1, emp.id, username, emp.email, hash, salt]
           );
           await pool.query(
-            "INSERT INTO notifications (employee_id, title, message, type) VALUES (?, ?, ?, ?)",
-            [emp.id, 'Welcome to Employee Portal', `Hi ${emp.full_name}, welcome to your Employee Self-Service portal! You can check-in, apply leaves, and view payslips here.`, 'info']
+            "INSERT INTO notifications (company_id, employee_id, title, message, type) VALUES (?, ?, ?, ?, ?)",
+            [emp.company_id || 1, emp.id, 'Welcome to Employee Portal', `Hi ${emp.full_name}, welcome to your Employee Self-Service portal! You can check-in, apply leaves, and view payslips here.`, 'info']
           );
         } catch (_) {}
       }

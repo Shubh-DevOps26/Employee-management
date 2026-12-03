@@ -11,6 +11,7 @@ const attendanceRoutes = require('./routes/attendance');
 const leaveRoutes = require('./routes/leaves');
 const payrollRoutes = require('./routes/payroll');
 const engageRoutes = require('./routes/engage');
+const saasRoutes = require('./routes/saas');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -33,10 +34,12 @@ app.use('/api/attendance', attendanceRoutes);
 app.use('/api/leaves', leaveRoutes);
 app.use('/api/payroll', payrollRoutes);
 app.use('/api/engage', engageRoutes);
+app.use('/api/saas', saasRoutes);
 
 // Auth Pages
 app.get('/login', (req, res) => {
   if (req.user) {
+    if (req.user.role === 'super_admin') return res.redirect('/saas-admin');
     return res.redirect(req.user.role === 'employee' ? '/portal' : '/dashboard');
   }
   res.sendFile(path.join(__dirname, 'views', 'login.html'));
@@ -47,28 +50,34 @@ app.get('/logout', (req, res) => {
   res.redirect('/login');
 });
 
+// Platform Super Admin SaaS Console
+app.get('/saas-admin', requirePageAuth(['super_admin']), (req, res) => {
+  res.sendFile(path.join(__dirname, 'views', 'saas-admin.html'));
+});
+
 // Employee Self-Service (ESS) Portal
-app.get('/portal', requirePageAuth(['employee', 'admin', 'hr']), (req, res) => {
+app.get('/portal', requirePageAuth(['employee', 'admin', 'hr', 'super_admin']), (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'portal.html'));
 });
 
 // Unified Team Hub (Celebrations, Employee Recognition, Internal Chat, Meeting Scheduler)
-app.get('/engage', requirePageAuth(['employee', 'admin', 'hr']), (req, res) => {
+app.get('/engage', requirePageAuth(['employee', 'admin', 'hr', 'super_admin']), (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'engage.html'));
 });
 
 // Admin / HR Management Pages
 app.get('/', (req, res) => {
   if (!req.user) return res.redirect('/login');
+  if (req.user.role === 'super_admin') return res.redirect('/saas-admin');
   res.redirect(req.user.role === 'employee' ? '/portal' : '/dashboard');
 });
 
-app.get('/dashboard', requirePageAuth(['admin', 'hr']), (req, res) => res.sendFile(path.join(__dirname, 'views', 'dashboard.html')));
-app.get('/attendance', requirePageAuth(['admin', 'hr']), (req, res) => res.sendFile(path.join(__dirname, 'views', 'attendance.html')));
-app.get('/leaves', requirePageAuth(['admin', 'hr']), (req, res) => res.sendFile(path.join(__dirname, 'views', 'leaves.html')));
-app.get('/payroll', requirePageAuth(['admin', 'hr']), (req, res) => res.sendFile(path.join(__dirname, 'views', 'payroll.html')));
-app.get('/org-chart', requirePageAuth(['admin', 'hr']), (req, res) => res.sendFile(path.join(__dirname, 'views', 'org-chart.html')));
-app.get('/report', requirePageAuth(['admin', 'hr']), (req, res) => res.sendFile(path.join(__dirname, 'views', 'report.html')));
+app.get('/dashboard', requirePageAuth(['admin', 'hr', 'super_admin']), (req, res) => res.sendFile(path.join(__dirname, 'views', 'dashboard.html')));
+app.get('/attendance', requirePageAuth(['admin', 'hr', 'super_admin']), (req, res) => res.sendFile(path.join(__dirname, 'views', 'attendance.html')));
+app.get('/leaves', requirePageAuth(['admin', 'hr', 'super_admin']), (req, res) => res.sendFile(path.join(__dirname, 'views', 'leaves.html')));
+app.get('/payroll', requirePageAuth(['admin', 'hr', 'super_admin']), (req, res) => res.sendFile(path.join(__dirname, 'views', 'payroll.html')));
+app.get('/org-chart', requirePageAuth(['admin', 'hr', 'super_admin']), (req, res) => res.sendFile(path.join(__dirname, 'views', 'org-chart.html')));
+app.get('/report', requirePageAuth(['admin', 'hr', 'super_admin']), (req, res) => res.sendFile(path.join(__dirname, 'views', 'report.html')));
 
 app.use((req, res) => res.status(404).send('404 - Page not found'));
 

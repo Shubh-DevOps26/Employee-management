@@ -248,7 +248,12 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
 }
 .chat-room:hover{background:var(--panel)}
 .chat-room.active{background:var(--primary-soft);color:var(--primary)}
-.chat-main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--panel)}
+.chat-main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(--panel);position:relative}
+.chat-main.drag-over::after{
+  content:'📎 Drop file here to share in chat';position:absolute;inset:10px;z-index:20;
+  border:2px dashed var(--primary);border-radius:16px;background:rgba(79,70,229,.12);
+  backdrop-filter:blur(4px);display:grid;place-items:center;font-weight:800;font-size:16px;color:var(--primary);
+}
 .chat-main-head{
   padding:14px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;
 }
@@ -268,11 +273,68 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
 }
 .msg-meta{font-size:11px;color:var(--muted);margin-bottom:3px;display:flex;align-items:center;gap:6px}
 .msg-row.mine .msg-meta{justify-content:flex-end}
+
+/* Presence dot on avatars */
+.av-wrap{position:relative;display:inline-flex;flex-shrink:0}
+.presence-dot{
+  position:absolute;right:0;bottom:0;width:10px;height:10px;border-radius:50%;
+  border:2px solid var(--panel);background:#94a3b8;transition:background .2s;
+}
+.presence-dot.online{background:#10b981;box-shadow:0 0 0 2px rgba(16,185,129,.25)}
+
+/* Delivery Ticks & Read Receipts */
+.deliv-tick{font-size:11.5px;font-weight:800;letter-spacing:-1.5px;margin-left:2px}
+.deliv-tick.sent{color:var(--muted)}
+.deliv-tick.delivered{color:var(--text);opacity:.75}
+.deliv-tick.read{color:#0ea5e9}
+[data-theme="dark"] .deliv-tick.read{color:#38bdf8}
+.receipt-chip{
+  display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;
+  color:var(--muted);margin-top:4px;cursor:pointer;padding:2px 7px;border-radius:999px;
+  background:var(--panel);border:1px solid var(--line);transition:.15s;
+}
+.receipt-chip:hover{color:var(--primary);border-color:var(--primary)}
+.msg-row.mine .receipt-wrap{display:flex;justify-content:flex-end}
+
+/* Typing Indicator */
+.typing-bar{
+  min-height:24px;padding:4px 18px;font-size:12px;color:var(--muted);font-weight:600;
+  display:none;align-items:center;gap:8px;background:var(--bg);border-top:1px solid var(--line);
+}
+.typing-bar.show{display:flex}
+.typing-dots{display:inline-flex;gap:3px;align-items:center}
+.typing-dots span{
+  width:5px;height:5px;border-radius:50%;background:var(--primary);
+  animation:t-bounce 1.2s infinite ease-in-out;
+}
+.typing-dots span:nth-child(2){animation-delay:.15s}
+.typing-dots span:nth-child(3){animation-delay:.3s}
+@keyframes t-bounce{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-4px);opacity:1}}
+
+/* File Attachments */
+.att-image{
+  max-width:260px;max-height:220px;border-radius:11px;display:block;
+  margin-top:6px;cursor:pointer;object-fit:cover;border:1px solid rgba(255,255,255,.15);
+}
+.att-file-card{
+  display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:11px;
+  margin-top:6px;background:rgba(15,23,42,.08);border:1px solid rgba(15,23,42,.1);
+  color:inherit;text-decoration:none;transition:.15s;
+}
+.msg-row.mine .att-file-card{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.25);color:#fff}
+.att-file-card:hover{filter:brightness(1.06)}
+.att-pending{
+  display:none;align-items:center;justify-content:space-between;gap:10px;
+  background:var(--primary-soft);border:1px solid rgba(79,70,229,.25);
+  border-radius:11px;padding:7px 12px;font-size:12.5px;font-weight:600;color:var(--primary);
+}
+.att-pending.show{display:flex}
+
 .chat-composer{
   padding:12px 16px;border-top:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;gap:8px;
 }
 .chat-input-row{display:flex;gap:8px;align-items:center}
-.emoji-bar{display:flex;gap:6px;flex-wrap:wrap}
+.emoji-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .emoji-chip{
   border:1px solid var(--line);background:var(--soft);border-radius:999px;padding:2px 9px;font-size:12px;cursor:pointer;
 }
@@ -423,11 +485,12 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
       <!-- Header -->
       <div class="hub-header">
         <div>
-          <div class="exec-badge"><span class="live-beacon"></span><span>Live Team Collaboration Hub</span></div>
+          <div class="exec-badge"><span class="live-beacon"></span><span id="hubCompanyBadge">Live Team Collaboration Hub</span></div>
           <h1>Culture, Chat &amp; Meetings</h1>
           <p>Celebrate milestones, recognize star performers, chat with colleagues, and schedule team meetings.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a class="btn" id="btnSaasAdmin" href="/saas-admin" style="display:none;border-color:var(--primary);color:var(--primary)">🛡️ SaaS Console</a>
           <button class="btn" onclick="openKudosModal()">🏆 Give Kudos</button>
           <button class="btn primary" onclick="openMeetingModal()">+ Schedule Meeting</button>
         </div>
@@ -523,7 +586,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
           </div>
 
           <!-- Right: Message Thread -->
-          <div class="chat-main">
+          <div class="chat-main" id="chatDropZone">
             <div class="chat-main-head">
               <div style="display:flex;align-items:center;gap:10px">
                 <button class="btn sm chat-back-btn" onclick="document.getElementById('chatShell').classList.remove('mobile-thread')">‹ Back</button>
@@ -532,14 +595,23 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
                   <div style="font-size:11.5px;color:var(--muted)" id="activeChatSub">Company-wide team conversation</div>
                 </div>
               </div>
-              <span class="badge green"><span class="live-beacon" style="width:6px;height:6px"></span> Live</span>
+              <span class="badge green" id="sseStatusBadge"><span class="live-beacon" style="width:6px;height:6px"></span> Live SSE</span>
             </div>
 
             <div class="chat-messages" id="chatMessagesBox">
               <div style="text-align:center;color:var(--muted);padding:40px">Loading messages...</div>
             </div>
 
+            <div class="typing-bar" id="chatTypingBar">
+              <div class="typing-dots"><span></span><span></span><span></span></div>
+              <span id="chatTypingText">Someone is typing...</span>
+            </div>
+
             <form class="chat-composer" id="chatForm">
+              <div class="att-pending" id="attPendingBox">
+                <span id="attPendingName">📎 file.pdf</span>
+                <button type="button" class="btn xs danger" onclick="clearPendingAttachment()">✕ Remove</button>
+              </div>
               <div class="emoji-bar">
                 <button type="button" class="emoji-chip" onclick="appendChatEmoji('👍')">👍</button>
                 <button type="button" class="emoji-chip" onclick="appendChatEmoji('🎉')">🎉</button>
@@ -547,8 +619,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
                 <button type="button" class="emoji-chip" onclick="appendChatEmoji('👏')">👏</button>
                 <button type="button" class="emoji-chip" onclick="appendChatEmoji('🔥')">🔥</button>
                 <button type="button" class="emoji-chip" onclick="appendChatEmoji('🙏')">🙏</button>
+                <span style="font-size:11px;color:var(--muted);margin-left:auto">Max 7MB · Drag &amp; drop files supported</span>
               </div>
               <div class="chat-input-row">
+                <input type="file" id="chatFileInput" style="display:none" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.zip,.ppt,.pptx" />
+                <button type="button" class="btn sm" onclick="document.getElementById('chatFileInput').click()" title="Attach file or image">📎</button>
                 <input id="chatInput" placeholder="Write a message..." autocomplete="off" />
                 <button type="submit" class="btn primary" id="chatSendBtn">Send ›</button>
               </div>
@@ -727,6 +802,24 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
 
 <div id="toast"></div>
 
+<!-- Modal: Per-User Read Receipts -->
+<div class="overlay" id="receiptsModal">
+  <div class="modal" style="max-width:420px">
+    <div class="m-head">
+      <h3>👁️ Read Receipts</h3>
+      <button class="x" onclick="closeOverlay('receiptsModal')">×</button>
+    </div>
+    <div class="m-body" id="receiptsModalBody">No readers yet.</div>
+  </div>
+</div>
+
+<!-- Modal: Image Lightbox -->
+<div class="overlay" id="imgLightboxModal" onclick="closeOverlay('imgLightboxModal')">
+  <div style="max-width:92vw;max-height:90vh;position:relative">
+    <img id="lightboxImg" src="" alt="" style="max-width:92vw;max-height:86vh;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.6)" />
+  </div>
+</div>
+
 <script>
 const COLORS = ['#4f46e5','#7c3aed','#db2777','#ea580c','#059669','#0891b2','#ca8a04','#2563eb','#dc2626','#0d9488'];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -809,8 +902,15 @@ function switchHubTab(tabKey) {
 async function initHub() {
   try {
     directory = await engageApi('/api/engage/directory');
+    if (directory.company) {
+      const b = document.getElementById('hubCompanyBadge');
+      if (b) b.textContent = `${directory.company.name} · ${directory.company.code}`;
+    }
     if (directory.currentUser && directory.currentUser.role === 'employee') {
       document.getElementById('appShell').classList.add('emp-mode');
+    } else if (directory.currentUser && directory.currentUser.role === 'super_admin') {
+      const sb = document.getElementById('btnSaasAdmin');
+      if (sb) sb.style.display = 'inline-flex';
     }
 
     // Populate Kudos recipient select (exclude self)
@@ -833,6 +933,7 @@ async function initHub() {
     `).join('') || '<div style="color:var(--muted);padding:10px">No active employees found.</div>';
 
     renderChatDirectory();
+    connectChatStream();
   } catch (err) {
     toast(err.message, 'bad');
   }
@@ -1091,7 +1192,35 @@ async function deleteRecognition(id) {
   }
 }
 
-/* ==================== 3. INTERNAL CHAT ==================== */
+/* ==================== 3. INTERNAL CHAT (REAL-TIME SSE, PRESENCE, TYPING, FILES & RECEIPTS) ==================== */
+let chatMessagesMap = new Map();
+let pendingAttachment = null;
+let chatEventSource = null;
+let typingUsers = new Map(); // userId -> { name, timeout }
+let lastTypingSentAt = 0;
+let typingIdleTimer = null;
+
+function formatBytes(bytes) {
+  const b = Number(bytes) || 0;
+  if (b < 1024) return b + ' B';
+  if (b < 1024 * 1024) return Math.round(b / 1024) + ' KB';
+  return (b / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
+function formatLastSeen(ts) {
+  if (!ts) return 'Offline';
+  const s = String(ts).replace('T', ' ');
+  return `Last seen ${s.slice(11, 16) || s.slice(0, 10)}`;
+}
+
+function renderAvatarWithPresence(name, avatarUrl, online, cls = 'sm') {
+  return `
+    <div class="av-wrap">
+      ${renderAvatar(name, avatarUrl, cls)}
+      <span class="presence-dot ${online ? 'online' : 'offline'}" title="${online ? 'Online' : 'Offline'}"></span>
+    </div>`;
+}
+
 function renderChatDirectory() {
   const q = (document.getElementById('chatDirSearch').value || '').trim().toLowerCase();
   const box = document.getElementById('chatDmList');
@@ -1102,34 +1231,145 @@ function renderChatDirectory() {
     return;
   }
 
+  // Sort online teammates first
+  others.sort((a, b) => (b.online ? 1 : 0) - (a.online ? 1 : 0) || a.full_name.localeCompare(b.full_name));
+
   box.innerHTML = others.map(m => `
     <div class="chat-room ${activeChat.mode === 'dm' && activeChat.dmUserId === m.user_id ? 'active' : ''}" id="room_dm_${m.user_id}" onclick="openChatRoom('dm', ${m.user_id}, '${esc(m.full_name)}', '${esc(m.designation)}')">
-      ${renderAvatar(m.full_name, m.avatar, 'sm')}
+      ${renderAvatarWithPresence(m.full_name, m.avatar, !!m.online, 'sm')}
       <div style="flex:1;min-width:0">
         <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.full_name)}</div>
-        <div style="font-size:10.5px;color:var(--muted)">${esc(m.designation || m.role)}</div>
+        <div style="font-size:10.5px;color:${m.online ? 'var(--green)' : 'var(--muted)'}">
+          ${m.online ? '● Online' : esc(m.designation || m.role)}
+        </div>
       </div>
       ${m.unread_count > 0 ? `<span class="tab-badge">${m.unread_count}</span>` : ''}
     </div>`).join('');
+
+  updateActiveChatHeaderPresence();
+}
+
+function updateActiveChatHeaderPresence() {
+  const subEl = document.getElementById('activeChatSub');
+  if (!subEl) return;
+  if (activeChat.mode === 'dm') {
+    const member = (directory.members || []).find(m => m.user_id === activeChat.dmUserId);
+    if (member) {
+      subEl.innerHTML = member.online
+        ? '<span style="color:var(--green);font-weight:700">● Online now</span>'
+        : `<span>○ ${esc(formatLastSeen(member.last_seen_at))}</span>`;
+    }
+  } else {
+    const onlineCnt = (directory.members || []).filter(m => m.online).length;
+    const label = activeChat.channel === 'announcements'
+      ? 'Official Admin & HR Broadcasts'
+      : (activeChat.channel === 'celebrations' ? 'Birthdays, Anniversaries & Wishes' : 'Company-wide team channel');
+    subEl.textContent = `${label} · ${onlineCnt} online`;
+  }
 }
 
 document.getElementById('chatDirSearch').addEventListener('input', renderChatDirectory);
 
 function openChatRoom(mode, target, title, sub = '') {
   document.querySelectorAll('.chat-room').forEach(r => r.classList.remove('active'));
+  typingUsers.clear();
+  renderTypingBar();
+
   if (mode === 'channel') {
     activeChat = { mode: 'channel', channel: target, dmUserId: null, lastId: 0 };
     document.getElementById('room_ch_' + target)?.classList.add('active');
     document.getElementById('activeChatTitle').textContent = title;
-    document.getElementById('activeChatSub').textContent = target === 'announcements' ? 'Official Admin & HR Broadcasts' : (target === 'celebrations' ? 'Birthdays, Anniversaries & Wishes' : 'Company-wide team channel');
   } else {
     activeChat = { mode: 'dm', channel: 'dm', dmUserId: Number(target), lastId: 0 };
     document.getElementById('room_dm_' + target)?.classList.add('active');
     document.getElementById('activeChatTitle').textContent = title;
-    document.getElementById('activeChatSub').textContent = sub || 'Direct Message';
+    const member = (directory.members || []).find(m => m.user_id === Number(target));
+    if (member) member.unread_count = 0;
+    renderChatDirectory();
   }
+  updateActiveChatHeaderPresence();
   document.getElementById('chatShell').classList.add('mobile-thread');
   loadChatMessages(true);
+}
+
+function renderDeliveryTicks(m) {
+  if (!m.is_mine) return '';
+  const st = m.delivery_status || 'sent';
+  if (st === 'read') return `<span class="deliv-tick read" title="Read">✓✓</span>`;
+  if (st === 'delivered') return `<span class="deliv-tick delivered" title="Delivered">✓✓</span>`;
+  return `<span class="deliv-tick sent" title="Sent">✓</span>`;
+}
+
+function renderAttachmentHtml(m) {
+  if (!m.attachment_url) return '';
+  const isImg = (m.attachment_type || '').startsWith('image/') || /\.(png|jpe?g|gif|webp)$/i.test(m.attachment_url);
+  if (isImg) {
+    return `<img class="att-image" src="${esc(m.attachment_url)}" alt="${esc(m.attachment_name || 'image')}" onclick="openImageLightbox('${esc(m.attachment_url)}')" />`;
+  }
+  return `
+    <a class="att-file-card" href="${esc(m.attachment_url)}" download="${esc(m.attachment_name || 'file')}" target="_blank">
+      <span style="font-size:20px">📄</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:700;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(m.attachment_name || 'Attachment')}</div>
+        <div style="font-size:10.5px;opacity:.8">${formatBytes(m.attachment_size)} · Click to download</div>
+      </div>
+      <span>⬇</span>
+    </a>`;
+}
+
+function renderReadReceiptChip(m) {
+  const rb = m.read_by || [];
+  if (!rb.length) return '';
+  if (m.recipient_user_id && !m.is_mine) return '';
+  const names = rb.map(r => r.reader_name.split(' ')[0]);
+  const label = rb.length === 1 ? `Seen by ${names[0]}` : `Seen by ${names[0]} +${rb.length - 1}`;
+  return `
+    <div class="receipt-wrap">
+      <span class="receipt-chip" onclick="openReceiptsModal(${m.id})" title="Click to view read receipts">👁️ ${esc(label)}</span>
+    </div>`;
+}
+
+function buildMessageElement(m) {
+  const t = String(m.created_at || '').slice(11, 16) || '';
+  const row = document.createElement('div');
+  row.className = 'msg-row' + (m.is_mine ? ' mine' : '');
+  row.dataset.msgId = m.id;
+  row.innerHTML = `
+    ${renderAvatar(m.sender_name, m.sender_avatar, 'sm')}
+    <div style="min-width:0">
+      <div class="msg-meta">
+        <b>${esc(m.sender_name)}</b>
+        ${['admin', 'hr'].includes(m.sender_role) ? `<span class="badge indigo" style="padding:1px 6px;font-size:9.5px">${m.sender_role.toUpperCase()}</span>` : ''}
+        <span>${t}</span>
+        <span class="msg-tick-slot">${renderDeliveryTicks(m)}</span>
+      </div>
+      <div class="msg-bubble">
+        ${m.message ? `<div>${esc(m.message)}</div>` : ''}
+        ${renderAttachmentHtml(m)}
+      </div>
+      <div class="msg-receipt-slot">${renderReadReceiptChip(m)}</div>
+    </div>`;
+  return row;
+}
+
+function appendOrUpdateMessage(m, scrollToBottom = true) {
+  const box = document.getElementById('chatMessagesBox');
+  if (!box) return;
+  if (box.innerHTML.includes('No messages here yet')) box.innerHTML = '';
+
+  const myId = directory.currentUser?.user_id;
+  m.is_mine = Number(m.sender_user_id) === Number(myId);
+  chatMessagesMap.set(m.id, m);
+  if (m.id > activeChat.lastId) activeChat.lastId = m.id;
+
+  const existing = box.querySelector(`.msg-row[data-msg-id="${m.id}"]`);
+  if (existing) {
+    existing.querySelector('.msg-tick-slot').innerHTML = renderDeliveryTicks(m);
+    existing.querySelector('.msg-receipt-slot').innerHTML = renderReadReceiptChip(m);
+  } else {
+    box.appendChild(buildMessageElement(m));
+    if (scrollToBottom) box.scrollTop = box.scrollHeight;
+  }
 }
 
 async function loadChatMessages(fullReset = false) {
@@ -1143,8 +1383,10 @@ async function loadChatMessages(fullReset = false) {
     const box = document.getElementById('chatMessagesBox');
 
     if (fullReset) {
+      chatMessagesMap.clear();
       if (!msgs.length) {
-        box.innerHTML = '<div style="text-align:center;color:var(--muted);padding:44px 16px">💬 No messages here yet. Say hello to start the conversation!</div>';
+        box.innerHTML = '<div style="text-align:center;color:var(--muted);padding:44px 16px">💬 No messages here yet. Say hello or drop a file to start!</div>';
+        loadOverviewBadges();
         return;
       }
       box.innerHTML = '';
@@ -1152,28 +1394,111 @@ async function loadChatMessages(fullReset = false) {
       return;
     }
 
-    if (box.innerHTML.includes('No messages here yet')) box.innerHTML = '';
-
-    msgs.forEach(m => {
-      if (m.id > activeChat.lastId) activeChat.lastId = m.id;
-      const t = String(m.created_at || '').slice(11, 16) || '';
-      const row = document.createElement('div');
-      row.className = 'msg-row' + (m.is_mine ? ' mine' : '');
-      row.innerHTML = `
-        ${renderAvatar(m.sender_name, m.sender_avatar, 'sm')}
-        <div>
-          <div class="msg-meta">
-            <b>${esc(m.sender_name)}</b>
-            ${['admin', 'hr'].includes(m.sender_role) ? `<span class="badge indigo" style="padding:1px 6px;font-size:9.5px">${m.sender_role.toUpperCase()}</span>` : ''}
-            <span>${t}</span>
-          </div>
-          <div class="msg-bubble">${esc(m.message)}</div>
-        </div>`;
-      box.appendChild(row);
-    });
+    msgs.forEach(m => appendOrUpdateMessage(m, false));
     box.scrollTop = box.scrollHeight;
     loadOverviewBadges();
   } catch (_) {}
+}
+
+function openReceiptsModal(msgId) {
+  const m = chatMessagesMap.get(msgId);
+  const body = document.getElementById('receiptsModalBody');
+  const rb = (m && m.read_by) || [];
+  if (!rb.length) {
+    body.innerHTML = '<div style="color:var(--muted);padding:12px 0">No one has read this message yet.</div>';
+  } else {
+    body.innerHTML = rb.map(r => `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)">
+        <div style="display:flex;align-items:center;gap:10px">
+          ${renderAvatar(r.reader_name, r.reader_avatar, 'sm')}
+          <b>${esc(r.reader_name)}</b>
+        </div>
+        <span style="font-size:12px;color:var(--muted);font-family:'JetBrains Mono',monospace">${String(r.read_at || '').slice(11, 16) || 'Read'}</span>
+      </div>`).join('');
+  }
+  document.getElementById('receiptsModal').classList.add('open');
+}
+
+function openImageLightbox(src) {
+  document.getElementById('lightboxImg').src = src;
+  document.getElementById('imgLightboxModal').classList.add('open');
+}
+
+/* File Attachment Picker & Drag/Drop */
+function handlePickedFile(file) {
+  if (!file) return;
+  if (file.size > 7 * 1024 * 1024) {
+    toast('File must be 7MB or smaller.', 'bad');
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = () => {
+    pendingAttachment = {
+      name: file.name,
+      type: file.type || 'application/octet-stream',
+      size: file.size,
+      base64: reader.result
+    };
+    document.getElementById('attPendingName').textContent = `📎 ${file.name} (${formatBytes(file.size)})`;
+    document.getElementById('attPendingBox').classList.add('show');
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearPendingAttachment() {
+  pendingAttachment = null;
+  document.getElementById('chatFileInput').value = '';
+  document.getElementById('attPendingBox').classList.remove('show');
+}
+
+document.getElementById('chatFileInput').addEventListener('change', e => handlePickedFile(e.target.files[0]));
+const dropZone = document.getElementById('chatDropZone');
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  if (e.dataTransfer.files && e.dataTransfer.files[0]) handlePickedFile(e.dataTransfer.files[0]);
+});
+
+/* Typing Indicator Emitters & Display */
+function sendTypingSignal(isTyping) {
+  engageApi('/api/engage/chat/typing', {
+    method: 'POST',
+    body: {
+      channel: activeChat.mode === 'channel' ? activeChat.channel : 'dm',
+      recipient_user_id: activeChat.mode === 'dm' ? activeChat.dmUserId : null,
+      is_typing: isTyping
+    }
+  }).catch(() => {});
+}
+
+document.getElementById('chatInput').addEventListener('input', () => {
+  const now = Date.now();
+  if (now - lastTypingSentAt > 1500) {
+    lastTypingSentAt = now;
+    sendTypingSignal(true);
+  }
+  clearTimeout(typingIdleTimer);
+  typingIdleTimer = setTimeout(() => sendTypingSignal(false), 2400);
+});
+document.getElementById('chatInput').addEventListener('blur', () => {
+  clearTimeout(typingIdleTimer);
+  sendTypingSignal(false);
+});
+
+function renderTypingBar() {
+  const bar = document.getElementById('chatTypingBar');
+  const txt = document.getElementById('chatTypingText');
+  const names = Array.from(typingUsers.values()).map(v => v.name);
+  if (!names.length) {
+    bar.classList.remove('show');
+    return;
+  }
+  txt.textContent = names.length === 1
+    ? `${names[0]} is typing...`
+    : `${names.slice(0, 2).join(', ')}${names.length > 2 ? ' +' + (names.length - 2) : ''} are typing...`;
+  bar.classList.add('show');
 }
 
 function appendChatEmoji(em) {
@@ -1186,21 +1511,26 @@ document.getElementById('chatForm').addEventListener('submit', async e => {
   e.preventDefault();
   const inp = document.getElementById('chatInput');
   const text = inp.value.trim();
-  if (!text) return;
+  if (!text && !pendingAttachment) return;
+
+  clearTimeout(typingIdleTimer);
+  sendTypingSignal(false);
 
   const btn = document.getElementById('chatSendBtn');
   btn.disabled = true;
   try {
-    await engageApi('/api/engage/chat/messages', {
+    const res = await engageApi('/api/engage/chat/messages', {
       method: 'POST',
       body: {
         channel: activeChat.mode === 'channel' ? activeChat.channel : 'dm',
         recipient_user_id: activeChat.mode === 'dm' ? activeChat.dmUserId : null,
-        message: text
+        message: text,
+        attachment: pendingAttachment
       }
     });
     inp.value = '';
-    await loadChatMessages(false);
+    clearPendingAttachment();
+    if (res.message) appendOrUpdateMessage(res.message, true);
   } catch (err) {
     toast(err.message, 'bad');
   } finally {
@@ -1208,9 +1538,156 @@ document.getElementById('chatForm').addEventListener('submit', async e => {
   }
 });
 
+/* Real-Time SSE Connection */
+function isMessageForActiveRoom(m) {
+  const myId = Number(directory.currentUser?.user_id);
+  if (activeChat.mode === 'dm') {
+    const other = Number(activeChat.dmUserId);
+    const s = Number(m.sender_user_id);
+    const r = Number(m.recipient_user_id);
+    return (s === myId && r === other) || (s === other && r === myId);
+  }
+  return !m.recipient_user_id && m.channel === activeChat.channel;
+}
+
+function connectChatStream() {
+  if (chatEventSource) {
+    try { chatEventSource.close(); } catch (_) {}
+  }
+  const token = localStorage.getItem('auth_token');
+  const url = token ? `/api/engage/chat/stream?token=${encodeURIComponent(token)}` : '/api/engage/chat/stream';
+  const es = new EventSource(url);
+  chatEventSource = es;
+
+  es.addEventListener('connected', ev => {
+    try {
+      const data = JSON.parse(ev.data);
+      const onlineSet = new Set((data.onlineUserIds || []).map(Number));
+      (directory.members || []).forEach(m => {
+        if (m.user_id) m.online = onlineSet.has(Number(m.user_id));
+      });
+      renderChatDirectory();
+      const badge = document.getElementById('sseStatusBadge');
+      if (badge) badge.innerHTML = '<span class="live-beacon" style="width:6px;height:6px"></span> Live SSE';
+    } catch (_) {}
+  });
+
+  es.addEventListener('presence', ev => {
+    try {
+      const p = JSON.parse(ev.data);
+      const m = (directory.members || []).find(x => Number(x.user_id) === Number(p.user_id));
+      if (m) {
+        m.online = !!p.online;
+        m.last_seen_at = p.last_seen_at || m.last_seen_at;
+        renderChatDirectory();
+      }
+    } catch (_) {}
+  });
+
+  es.addEventListener('typing', ev => {
+    try {
+      const t = JSON.parse(ev.data);
+      const myId = Number(directory.currentUser?.user_id);
+      if (Number(t.sender_user_id) === myId) return;
+
+      const matchesRoom = activeChat.mode === 'dm'
+        ? (Number(t.recipient_user_id) === myId && Number(t.sender_user_id) === Number(activeChat.dmUserId))
+        : (!t.recipient_user_id && t.channel === activeChat.channel);
+      if (!matchesRoom) return;
+
+      const existing = typingUsers.get(t.sender_user_id);
+      if (existing) clearTimeout(existing.timeout);
+
+      if (t.is_typing) {
+        const timeout = setTimeout(() => {
+          typingUsers.delete(t.sender_user_id);
+          renderTypingBar();
+        }, 3800);
+        typingUsers.set(t.sender_user_id, { name: t.sender_name.split(' ')[0], timeout });
+      } else {
+        typingUsers.delete(t.sender_user_id);
+      }
+      renderTypingBar();
+    } catch (_) {}
+  });
+
+  es.addEventListener('new_message', ev => {
+    try {
+      const { message: m } = JSON.parse(ev.data);
+      if (!m) return;
+      const myId = Number(directory.currentUser?.user_id);
+      const chatPaneActive = document.getElementById('pane_chat').classList.contains('active');
+
+      // Clear typing indicator for sender
+      if (typingUsers.has(m.sender_user_id)) {
+        clearTimeout(typingUsers.get(m.sender_user_id).timeout);
+        typingUsers.delete(m.sender_user_id);
+        renderTypingBar();
+      }
+
+      if (chatPaneActive && isMessageForActiveRoom(m)) {
+        appendOrUpdateMessage(m, true);
+        if (Number(m.sender_user_id) !== myId) {
+          engageApi('/api/engage/chat/read', {
+            method: 'POST',
+            body: { message_ids: [m.id] }
+          }).catch(() => {});
+        }
+      } else if (Number(m.recipient_user_id) === myId) {
+        const senderMember = (directory.members || []).find(x => Number(x.user_id) === Number(m.sender_user_id));
+        if (senderMember) {
+          senderMember.unread_count = (senderMember.unread_count || 0) + 1;
+          renderChatDirectory();
+        }
+        loadOverviewBadges();
+      }
+    } catch (_) {}
+  });
+
+  es.addEventListener('status_update', ev => {
+    try {
+      const data = JSON.parse(ev.data);
+      (data.message_ids || []).forEach(id => {
+        const m = chatMessagesMap.get(id);
+        if (m && m.delivery_status !== 'read') {
+          m.delivery_status = data.delivery_status;
+          m.delivered_at = data.delivered_at;
+          appendOrUpdateMessage(m, false);
+        }
+      });
+    } catch (_) {}
+  });
+
+  es.addEventListener('read_receipt', ev => {
+    try {
+      const data = JSON.parse(ev.data);
+      const reader = data.reader;
+      (data.message_ids || []).forEach(id => {
+        const m = chatMessagesMap.get(id);
+        if (m) {
+          m.delivery_status = 'read';
+          if (reader && Number(reader.user_id) !== Number(m.sender_user_id)) {
+            m.read_by = m.read_by || [];
+            if (!m.read_by.some(r => Number(r.user_id) === Number(reader.user_id))) {
+              m.read_by.push(reader);
+            }
+          }
+          appendOrUpdateMessage(m, false);
+        }
+      });
+    } catch (_) {}
+  });
+
+  es.onerror = () => {
+    const badge = document.getElementById('sseStatusBadge');
+    if (badge) badge.innerHTML = 'Reconnecting...';
+  };
+}
+
 function startChatPolling() {
+  // Real-time SSE handles live messages; keep fallback silent sync every 25s
   stopChatPolling();
-  chatPollTimer = setInterval(() => loadChatMessages(false), 3000);
+  chatPollTimer = setInterval(() => loadChatMessages(false), 25000);
 }
 function stopChatPolling() {
   if (chatPollTimer) { clearInterval(chatPollTimer); chatPollTimer = null; }
@@ -1371,11 +1848,11 @@ async function deleteMeeting(id) {
   }
 }
 
-['wishModal', 'kudosModal', 'meetingModal'].forEach(id => {
+['wishModal', 'kudosModal', 'meetingModal', 'receiptsModal'].forEach(id => {
   document.getElementById(id).addEventListener('mousedown', e => { if (e.target.id === id) closeOverlay(id); });
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') ['wishModal', 'kudosModal', 'meetingModal'].forEach(closeOverlay);
+  if (e.key === 'Escape') ['wishModal', 'kudosModal', 'meetingModal', 'receiptsModal', 'imgLightboxModal'].forEach(closeOverlay);
 });
 
 initHub();

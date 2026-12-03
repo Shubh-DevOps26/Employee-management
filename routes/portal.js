@@ -5,9 +5,10 @@ const { processAvatar } = require('./employees');
 
 const router = express.Router();
 
-// Helper to determine active employee ID (isolated per user email, starting fresh for new accounts)
+// Helper to determine active employee ID (isolated per company & user email, starting fresh for new accounts)
 async function getEffectiveEmployeeId(req) {
   const pool = getPool();
+  const cid = (req.user && req.user.company_id) || 1;
 
   if (req.user) {
     const userEmail = String(req.user.email || '').toLowerCase().trim();
@@ -15,44 +16,47 @@ async function getEffectiveEmployeeId(req) {
     if (userEmail) {
       const expectedName = formatNameFromEmail(userEmail);
 
-      // Revert employee 1 to Ankur Mohite if another email took it over
-      if (userEmail !== 'ankur@company.com' && !userEmail.startsWith('ankur')) {
+      // Revert employee 1 in Company #1 to Ankur Mohite if another email took it over
+      if (cid === 1 && userEmail !== 'ankur@company.com' && !userEmail.startsWith('ankur')) {
         try {
           await pool.query(
-            "UPDATE employees SET email = 'ankur@company.com', full_name = 'Ankur Mohite' WHERE id = 1 AND LOWER(email) = ?",
+            "UPDATE employees SET email = 'ankur@company.com', full_name = 'Ankur Mohite' WHERE id = 1 AND company_id = 1 AND LOWER(email) = ?",
             [userEmail]
           );
         } catch (_) { }
       }
 
-      // Check if user has their own dedicated employee record (id != 1)
+      // Check if user has their own dedicated employee record in this company
+      const skipSeedId = cid === 1 && userEmail !== 'ankur@company.com' && !userEmail.startsWith('ankur');
       const [ownEmps] = await pool.query(
-        "SELECT id, full_name, email FROM employees WHERE LOWER(email) = ? AND id != 1 LIMIT 1",
-        [userEmail]
+        skipSeedId
+          ? "SELECT id, full_name, email FROM employees WHERE company_id = ? AND LOWER(email) = ? AND id != 1 LIMIT 1"
+          : "SELECT id, full_name, email FROM employees WHERE company_id = ? AND LOWER(email) = ? LIMIT 1",
+        [cid, userEmail]
       );
 
       if (ownEmps.length) {
         const empId = ownEmps[0].id;
         if (req.user.employee_id !== empId) {
           try {
-            await pool.query('UPDATE users SET employee_id = ? WHERE id = ?', [empId, req.user.id]);
+            await pool.query('UPDATE users SET employee_id = ? WHERE id = ? AND company_id = ?', [empId, req.user.id, cid]);
             req.user.employee_id = empId;
           } catch (_) { }
         }
         return empId;
       }
 
-      // If user is an employee and has no employee record yet: create their clean, empty profile
+      // If user has no employee record yet in this company: create their clean, empty profile
       if (req.user.role === 'employee' || userEmail.includes('@')) {
         const empCode = `EMP${Math.floor(100 + Math.random() * 900)}`;
         const [ins] = await pool.query(
-          `INSERT INTO employees (emp_code, full_name, email, phone, department, designation, salary, joining_date, status)
-           VALUES (?, ?, ?, '', 'IT', 'Software Engineer', 0.00, CURDATE(), 'Active')`,
-          [empCode, expectedName, userEmail]
+          `INSERT INTO employees (company_id, emp_code, full_name, email, phone, department, designation, salary, joining_date, status)
+           VALUES (?, ?, ?, ?, '', 'IT', 'Software Engineer', 0.00, CURDATE(), 'Active')`,
+          [cid, empCode, expectedName, userEmail]
         );
         const empId = ins.insertId;
         try {
-          await pool.query('UPDATE users SET employee_id = ? WHERE id = ?', [empId, req.user.id]);
+          await pool.query('UPDATE users SET employee_id = ? WHERE id = ? AND company_id = ?', [empId, req.user.id, cid]);
           req.user.employee_id = empId;
         } catch (_) { }
         return empId;
@@ -60,12 +64,19 @@ async function getEffectiveEmployeeId(req) {
     }
 
     if (req.user.employee_id) {
-      return req.user.employee_id;
+      const [[owned]] = await pool.query(
+        'SELECT id FROM employees WHERE id = ? AND company_id = ? LIMIT 1',
+        [req.user.employee_id, cid]
+      );
+      if (owned) return owned.id;
     }
   }
 
-  // Fallback for admin previewing portal without employee_id
-  const [rows] = await pool.query("SELECT id FROM employees WHERE status IN ('Active', 'Probation') LIMIT 1");
+  // Fallback for admin/super_admin previewing portal without employee_id in active company
+  const [rows] = await pool.query(
+    "SELECT id FROM employees WHERE company_id = ? AND status IN ('Active', 'Probation') LIMIT 1",
+    [cid]
+  );
   return rows.length ? rows[0].id : null;
 }
 
@@ -99,6 +110,7 @@ router.get('/summary', async (req, res) => {
     }
 
     const pool = getPool();
+    const cid = req.user.company_id || 1;
     const today = new Date().toISOString().slice(0, 10);
     const currentMonth = today.slice(0, 7);
 
@@ -108,16 +120,16 @@ router.get('/summary', async (req, res) => {
              e.salary, e.joining_date, e.avatar, e.status,
              m.full_name AS manager_name
       FROM employees e
-      LEFT JOIN employees m ON e.manager_id = m.id
-      WHERE e.id = ?
-    `, [empId]);
+      LEFT JOIN employees m ON e.manager_id = m.id AND m.company_id = e.company_id
+      WHERE e.id = ? AND e.company_id = ?
+    `, [empId, cid]);
 
     if (!emp) return res.status(404).json({ message: 'Employee not found.' });
 
     // 2. Today's Attendance Punch Status
     const [[todayAtt]] = await pool.query(
-      'SELECT id, date, status, check_in_time, check_out_time, work_hours, notes FROM attendance WHERE employee_id = ? AND date = ?',
-      [empId, today]
+      'SELECT id, date, status, check_in_time, check_out_time, work_hours, notes FROM attendance WHERE company_id = ? AND employee_id = ? AND date = ?',
+      [cid, empId, today]
     );
 
     // 3. Current Month Attendance Stats
@@ -128,8 +140,8 @@ router.get('/summary', async (req, res) => {
         COALESCE(SUM(CASE WHEN status = 'Absent' THEN 1 ELSE 0 END), 0) AS absent_days,
         COALESCE(SUM(CASE WHEN status = 'Half Day' THEN 1 ELSE 0 END), 0) AS half_days
       FROM attendance
-      WHERE employee_id = ? AND DATE_FORMAT(date, '%Y-%m') = ?
-    `, [empId, currentMonth]);
+      WHERE company_id = ? AND employee_id = ? AND DATE_FORMAT(date, '%Y-%m') = ?
+    `, [cid, empId, currentMonth]);
 
     const presentDays = Number(attStats.present_days) || 0;
     const halfDays = Number(attStats.half_days) || 0;
@@ -144,8 +156,8 @@ router.get('/summary', async (req, res) => {
         COALESCE(SUM(CASE WHEN status = 'Approved' THEN days ELSE 0 END), 0) AS used_days,
         COALESCE(SUM(CASE WHEN status = 'Pending' THEN days ELSE 0 END), 0) AS pending_days
       FROM leaves
-      WHERE employee_id = ? AND YEAR(start_date) = YEAR(CURDATE())
-    `, [empId]);
+      WHERE company_id = ? AND employee_id = ? AND YEAR(start_date) = YEAR(CURDATE())
+    `, [cid, empId]);
 
     const usedLeaves = Number(leaveStats.used_days) || 0;
     const pendingLeaves = Number(leaveStats.pending_days) || 0;
@@ -155,10 +167,10 @@ router.get('/summary', async (req, res) => {
     const [[latestPayslip]] = await pool.query(`
       SELECT month, gross_salary, basic, hra, allowances, pf_deduction, tax_deduction, lop_deduction, net_salary, status, payment_date
       FROM payroll
-      WHERE employee_id = ?
+      WHERE company_id = ? AND employee_id = ?
       ORDER BY month DESC
       LIMIT 1
-    `, [empId]);
+    `, [cid, empId]);
 
     let payslipData = null;
     if (latestPayslip) {
@@ -180,11 +192,17 @@ router.get('/summary', async (req, res) => {
 
     // 6. Unread Notifications Count
     const [[notifStats]] = await pool.query(
-      'SELECT COUNT(*) AS unread_count FROM notifications WHERE employee_id = ? AND is_read = FALSE',
-      [empId]
+      'SELECT COUNT(*) AS unread_count FROM notifications WHERE company_id = ? AND employee_id = ? AND is_read = FALSE',
+      [cid, empId]
     );
 
     res.json({
+      company: {
+        id: cid,
+        name: req.user.company_name || 'Organization',
+        code: req.user.company_code || 'COMP01',
+        plan: req.user.company_plan || 'starter'
+      },
       employee: emp,
       today: {
         date: today,
@@ -226,12 +244,13 @@ router.get('/profile', async (req, res) => {
     if (!empId) return res.status(404).json({ message: 'Employee record not found.' });
 
     const pool = getPool();
+    const cid = req.user.company_id || 1;
     const [[emp]] = await pool.query(`
       SELECT e.*, m.full_name AS manager_name, m.emp_code AS manager_code
       FROM employees e
-      LEFT JOIN employees m ON e.manager_id = m.id
-      WHERE e.id = ?
-    `, [empId]);
+      LEFT JOIN employees m ON e.manager_id = m.id AND m.company_id = e.company_id
+      WHERE e.id = ? AND e.company_id = ?
+    `, [empId, cid]);
 
     if (!emp) return res.status(404).json({ message: 'Employee not found.' });
 
@@ -267,15 +286,16 @@ router.put('/profile', async (req, res) => {
     } = req.body;
 
     const pool = getPool();
+    const cid = req.user.company_id || 1;
     await pool.query(`
       UPDATE employees
       SET phone = ?, current_address = ?, permanent_address = ?, city = ?, state = ?, pincode = ?,
           emergency_contact_name = ?, emergency_contact_relation = ?, emergency_contact_phone = ?
-      WHERE id = ?
+      WHERE id = ? AND company_id = ?
     `, [
       phone.trim(), current_address.trim(), permanent_address.trim(), city.trim(), state.trim(), pincode.trim(),
       emergency_contact_name.trim(), emergency_contact_relation.trim(), emergency_contact_phone.trim(),
-      empId
+      empId, cid
     ]);
 
     res.json({ message: 'Profile contact details updated successfully.' });
@@ -295,10 +315,11 @@ router.post('/avatar', async (req, res) => {
     if (!avatar) return res.status(400).json({ message: 'Image data is required.' });
 
     const pool = getPool();
-    const [[old]] = await pool.query('SELECT avatar FROM employees WHERE id = ?', [empId]);
+    const cid = req.user.company_id || 1;
+    const [[old]] = await pool.query('SELECT avatar FROM employees WHERE id = ? AND company_id = ?', [empId, cid]);
     const avatarUrl = await processAvatar(avatar, old ? old.avatar : null);
 
-    await pool.query('UPDATE employees SET avatar = ? WHERE id = ?', [avatarUrl, empId]);
+    await pool.query('UPDATE employees SET avatar = ? WHERE id = ? AND company_id = ?', [avatarUrl, empId, cid]);
     res.json({ message: 'Profile photo updated.', avatar: avatarUrl });
   } catch (err) {
     console.error(err);
@@ -313,14 +334,15 @@ router.post('/check-in', async (req, res) => {
     if (!empId) return res.status(404).json({ message: 'Employee record not found.' });
 
     const pool = getPool();
+    const cid = req.user.company_id || 1;
     const today = new Date().toISOString().slice(0, 10);
     const now = new Date();
     const timeStr = now.toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
     // Check if already exists for today
     const [[existing]] = await pool.query(
-      'SELECT id, check_in_time FROM attendance WHERE employee_id = ? AND date = ?',
-      [empId, today]
+      'SELECT id, check_in_time FROM attendance WHERE company_id = ? AND employee_id = ? AND date = ?',
+      [cid, empId, today]
     );
 
     if (existing && existing.check_in_time) {
@@ -329,20 +351,20 @@ router.post('/check-in', async (req, res) => {
 
     if (existing) {
       await pool.query(
-        "UPDATE attendance SET status = 'Present', check_in_time = ?, notes = 'Self Web Check-in' WHERE id = ?",
-        [timeStr, existing.id]
+        "UPDATE attendance SET status = 'Present', check_in_time = ?, notes = 'Self Web Check-in' WHERE id = ? AND company_id = ?",
+        [timeStr, existing.id, cid]
       );
     } else {
       await pool.query(
-        "INSERT INTO attendance (employee_id, date, status, check_in_time, notes) VALUES (?, ?, 'Present', ?, 'Self Web Check-in')",
-        [empId, today, timeStr]
+        "INSERT INTO attendance (company_id, employee_id, date, status, check_in_time, notes) VALUES (?, ?, ?, 'Present', ?, 'Self Web Check-in')",
+        [cid, empId, today, timeStr]
       );
     }
 
     // Add notification
     await pool.query(
-      "INSERT INTO notifications (employee_id, title, message, type) VALUES (?, 'Checked In', ?, 'attendance')",
-      [empId, `You successfully clocked in today at ${timeStr}. Have a productive day!`]
+      "INSERT INTO notifications (company_id, employee_id, title, message, type) VALUES (?, ?, 'Checked In', ?, 'attendance')",
+      [cid, empId, `You successfully clocked in today at ${timeStr}. Have a productive day!`]
     );
 
     res.json({
@@ -363,13 +385,14 @@ router.post('/check-out', async (req, res) => {
     if (!empId) return res.status(404).json({ message: 'Employee record not found.' });
 
     const pool = getPool();
+    const cid = req.user.company_id || 1;
     const today = new Date().toISOString().slice(0, 10);
     const now = new Date();
     const timeStr = now.toLocaleTimeString('en-US', { hour12: true, hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
     const [[record]] = await pool.query(
-      'SELECT id, check_in_time, check_out_time, created_at FROM attendance WHERE employee_id = ? AND date = ?',
-      [empId, today]
+      'SELECT id, check_in_time, check_out_time, created_at FROM attendance WHERE company_id = ? AND employee_id = ? AND date = ?',
+      [cid, empId, today]
     );
 
     if (!record || !record.check_in_time) {
@@ -400,13 +423,13 @@ router.post('/check-out', async (req, res) => {
     } catch (_) { }
 
     await pool.query(
-      'UPDATE attendance SET check_out_time = ?, work_hours = ? WHERE id = ?',
-      [timeStr, hoursWorked, record.id]
+      'UPDATE attendance SET check_out_time = ?, work_hours = ? WHERE id = ? AND company_id = ?',
+      [timeStr, hoursWorked, record.id, cid]
     );
 
     await pool.query(
-      "INSERT INTO notifications (employee_id, title, message, type) VALUES (?, 'Checked Out', ?, 'attendance')",
-      [empId, `You checked out at ${timeStr}. Total time recorded: ${hoursWorked} hours.`]
+      "INSERT INTO notifications (company_id, employee_id, title, message, type) VALUES (?, ?, 'Checked Out', ?, 'attendance')",
+      [cid, empId, `You checked out at ${timeStr}. Total time recorded: ${hoursWorked} hours.`]
     );
 
     res.json({
@@ -428,13 +451,14 @@ router.get('/attendance', async (req, res) => {
 
     const { month = new Date().toISOString().slice(0, 7) } = req.query;
     const pool = getPool();
+    const cid = req.user.company_id || 1;
 
     const [rows] = await pool.query(
       `SELECT id, date, status, check_in_time, check_out_time, work_hours, notes
        FROM attendance
-       WHERE employee_id = ? AND DATE_FORMAT(date, '%Y-%m') = ?
+       WHERE company_id = ? AND employee_id = ? AND DATE_FORMAT(date, '%Y-%m') = ?
        ORDER BY date DESC`,
-      [empId, month]
+      [cid, empId, month]
     );
 
     res.json({ month, records: rows });
@@ -451,12 +475,13 @@ router.get('/leaves', async (req, res) => {
     if (!empId) return res.status(404).json({ message: 'Employee record not found.' });
 
     const pool = getPool();
+    const cid = req.user.company_id || 1;
     const [applications] = await pool.query(
       `SELECT id, leave_type, start_date, end_date, days, reason, status, admin_remark, created_at
        FROM leaves
-       WHERE employee_id = ?
+       WHERE company_id = ? AND employee_id = ?
        ORDER BY id DESC`,
-      [empId]
+      [cid, empId]
     );
 
     // Leave Types Balance Calculations
@@ -514,17 +539,18 @@ router.post('/leaves', async (req, res) => {
     const diffDays = Math.round((end - start) / (1000 * 60 * 60 * 24)) + 1;
 
     const pool = getPool();
+    const cid = req.user.company_id || 1;
     const [result] = await pool.query(
-      `INSERT INTO leaves (employee_id, leave_type, start_date, end_date, days, reason, status)
-       VALUES (?, ?, ?, ?, ?, ?, 'Pending')`,
-      [empId, leave_type, start_date, end_date, diffDays, reason.trim()]
+      `INSERT INTO leaves (company_id, employee_id, leave_type, start_date, end_date, days, reason, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'Pending')`,
+      [cid, empId, leave_type, start_date, end_date, diffDays, reason.trim()]
     );
 
     // Notification for employee
     await pool.query(
-      `INSERT INTO notifications (employee_id, title, message, type)
-       VALUES (?, 'Leave Submitted', ?, 'leave')`,
-      [empId, `Your ${leave_type} request for ${diffDays} day(s) (${start_date} to ${end_date}) has been submitted for HR approval.`]
+      `INSERT INTO notifications (company_id, employee_id, title, message, type)
+       VALUES (?, ?, 'Leave Submitted', ?, 'leave')`,
+      [cid, empId, `Your ${leave_type} request for ${diffDays} day(s) (${start_date} to ${end_date}) has been submitted for HR approval.`]
     );
 
     res.status(201).json({
@@ -544,13 +570,14 @@ router.get('/payslips', async (req, res) => {
     if (!empId) return res.status(404).json({ message: 'Employee record not found.' });
 
     const pool = getPool();
+    const cid = req.user.company_id || 1;
     const [rows] = await pool.query(
       `SELECT p.*, e.emp_code, e.full_name, e.department, e.designation, e.bank_name, e.account_number, e.ifsc_code
        FROM payroll p
-       JOIN employees e ON p.employee_id = e.id
-       WHERE p.employee_id = ?
+       JOIN employees e ON p.employee_id = e.id AND e.company_id = p.company_id
+       WHERE p.company_id = ? AND p.employee_id = ?
        ORDER BY p.month DESC`,
-      [empId]
+      [cid, empId]
     );
 
     res.json({ payslips: rows });
@@ -567,13 +594,14 @@ router.get('/payslips/:month', async (req, res) => {
     if (!empId) return res.status(404).json({ message: 'Employee record not found.' });
 
     const pool = getPool();
+    const cid = req.user.company_id || 1;
     const [[payslip]] = await pool.query(
       `SELECT p.*, e.emp_code, e.full_name, e.email, e.department, e.designation,
               e.joining_date, e.bank_name, e.account_number, e.ifsc_code, e.branch_name
        FROM payroll p
-       JOIN employees e ON p.employee_id = e.id
-       WHERE p.employee_id = ? AND p.month = ?`,
-      [empId, req.params.month]
+       JOIN employees e ON p.employee_id = e.id AND e.company_id = p.company_id
+       WHERE p.company_id = ? AND p.employee_id = ? AND p.month = ?`,
+      [cid, empId, req.params.month]
     );
 
     if (!payslip) return res.status(404).json({ message: 'Payslip for this month not found.' });
@@ -591,9 +619,10 @@ router.get('/notifications', async (req, res) => {
     if (!empId) return res.status(404).json({ message: 'Employee record not found.' });
 
     const pool = getPool();
+    const cid = req.user.company_id || 1;
     const [rows] = await pool.query(
-      'SELECT id, title, message, type, is_read, link_url, created_at FROM notifications WHERE employee_id = ? ORDER BY id DESC LIMIT 25',
-      [empId]
+      'SELECT id, title, message, type, is_read, link_url, created_at FROM notifications WHERE company_id = ? AND employee_id = ? ORDER BY id DESC LIMIT 25',
+      [cid, empId]
     );
 
     res.json({ notifications: rows });
@@ -608,7 +637,8 @@ router.put('/notifications/:id/read', async (req, res) => {
   try {
     const empId = await getEffectiveEmployeeId(req);
     const pool = getPool();
-    await pool.query('UPDATE notifications SET is_read = TRUE WHERE id = ? AND employee_id = ?', [req.params.id, empId]);
+    const cid = req.user.company_id || 1;
+    await pool.query('UPDATE notifications SET is_read = TRUE WHERE id = ? AND employee_id = ? AND company_id = ?', [req.params.id, empId, cid]);
     res.json({ success: true });
   } catch (err) {
     res.status(500).json({ message: 'Error marking notification read.' });
@@ -620,7 +650,8 @@ router.put('/notifications/read-all', async (req, res) => {
   try {
     const empId = await getEffectiveEmployeeId(req);
     const pool = getPool();
-    await pool.query('UPDATE notifications SET is_read = TRUE WHERE employee_id = ?', [empId]);
+    const cid = req.user.company_id || 1;
+    await pool.query('UPDATE notifications SET is_read = TRUE WHERE employee_id = ? AND company_id = ?', [empId, cid]);
     res.json({ message: 'All notifications marked as read.' });
   } catch (err) {
     res.status(500).json({ message: 'Error marking notifications read.' });

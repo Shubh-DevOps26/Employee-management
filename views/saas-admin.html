@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SaaS Platform Admin — Multi-Company Control Center</title>
+<style>
+:root{
+  --bg:#f4f7fb;
+  --panel:#ffffff;
+  --soft:#eef2f7;
+  --text:#0f172a;
+  --muted:#64748b;
+  --line:#e2e8f0;
+  --primary:#2563eb;
+  --primary-soft:#eff6ff;
+  --green:#16a34a;
+  --green-soft:#dcfce7;
+  --amber:#d97706;
+  --amber-soft:#fef3c7;
+  --red:#dc2626;
+  --red-soft:#fee2e2;
+  --purple:#7c3aed;
+  --purple-soft:#f3e8ff;
+  --shadow:0 8px 24px rgba(15,23,42,.06);
+  --radius:14px;
+}
+[data-theme="dark"]{
+  --bg:#0d1117;
+  --panel:#161b22;
+  --soft:#21262d;
+  --text:#f0f6fc;
+  --muted:#8b949e;
+  --line:#30363d;
+  --primary:#3b82f6;
+  --primary-soft:rgba(59,130,246,.16);
+  --green:#22c55e;
+  --green-soft:rgba(34,197,94,.16);
+  --amber:#f59e0b;
+  --amber-soft:rgba(245,158,11,.16);
+  --red:#ef4444;
+  --red-soft:rgba(239,68,68,.16);
+  --purple:#a855f7;
+  --purple-soft:rgba(168,85,247,.16);
+  --shadow:0 12px 28px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+}
+.topbar{
+  position:sticky;top:0;z-index:30;
+  background:var(--panel);
+  border-bottom:1px solid var(--line);
+  padding:14px 24px;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:12px}
+.brand-badge{
+  width:40px;height:40px;border-radius:11px;
+  background:linear-gradient(135deg,var(--primary),var(--purple));
+  color:#fff;font-weight:800;font-size:18px;
+  display:grid;place-items:center;
+  box-shadow:0 6px 16px rgba(37,99,235,.25);
+}
+.brand-title{font-size:16px;font-weight:800;letter-spacing:-.02em}
+.brand-sub{font-size:12px;color:var(--muted)}
+.top-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pill-role{
+  padding:6px 12px;border-radius:999px;
+  background:var(--purple-soft);color:var(--purple);
+  font-size:12px;font-weight:700;border:1px solid rgba(124,58,237,.22);
+}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:9px 15px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel);color:var(--text);
+  font-size:13px;font-weight:600;font-family:inherit;
+  cursor:pointer;transition:.15s;text-decoration:none;white-space:nowrap;
+}
+.btn:hover{background:var(--soft)}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn-primary:hover{filter:brightness(1.08);background:var(--primary)}
+.btn-sm{padding:6px 11px;font-size:12px;border-radius:8px}
+.btn-danger{color:var(--red);border-color:rgba(220,38,38,.25);background:var(--red-soft)}
+.btn-success{color:var(--green);border-color:rgba(22,163,74,.25);background:var(--green-soft)}
+
+.container{max-width:1280px;margin:0 auto;padding:24px}
+
+.kpi-grid{
+  display:grid;
+  grid-template-columns:repeat(5, minmax(0, 1fr));
+  gap:14px;
+  margin-bottom:22px;
+}
+.kpi-card{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:18px;
+  box-shadow:var(--shadow);
+}
+.kpi-label{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:8px}
+.kpi-val{font-size:28px;font-weight:800;letter-spacing:-.03em}
+.kpi-sub{font-size:11.5px;color:var(--muted);margin-top:4px}
+
+.panel{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  box-shadow:var(--shadow);
+  overflow:hidden;
+}
+.panel-head{
+  padding:16px 20px;
+  border-bottom:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+}
+.panel-title{font-size:16px;font-weight:700}
+.filters{display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex:1;justify-content:flex-end}
+.input, .select{
+  padding:8px 12px;border-radius:9px;border:1px solid var(--line);
+  background:var(--bg);color:var(--text);font-size:13px;font-family:inherit;
+}
+.input:focus, .select:focus{outline:none;border-color:var(--primary)}
+
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{
+  text-align:left;padding:12px 16px;font-size:11.5px;font-weight:700;
+  text-transform:uppercase;letter-spacing:.04em;color:var(--muted);
+  background:var(--soft);border-bottom:1px solid var(--line);white-space:nowrap;
+}
+td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(37,99,235,.03)}
+
+.comp-cell{display:flex;align-items:center;gap:11px}
+.comp-avatar{
+  width:38px;height:38px;border-radius:10px;
+  background:var(--primary-soft);color:var(--primary);
+  font-weight:800;font-size:15px;display:grid;place-items:center;flex-shrink:0;
+}
+.comp-name{font-weight:700;font-size:14px}
+.comp-meta{font-size:12px;color:var(--muted)}
+.code-pill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 9px;border-radius:7px;
+  background:var(--soft);border:1px solid var(--line);
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size:12px;font-weight:700;cursor:pointer;
+}
+.badge{
+  display:inline-block;padding:4px 9px;border-radius:999px;
+  font-size:11.5px;font-weight:700;white-space:nowrap;
+}
+.badge-active{background:var(--green-soft);color:var(--green)}
+.badge-suspended{background:var(--red-soft);color:var(--red)}
+.badge-free{background:var(--soft);color:var(--muted)}
+.badge-pro{background:var(--primary-soft);color:var(--primary)}
+.badge-enterprise{background:var(--purple-soft);color:var(--purple)}
+
+.actions-cell{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+
+.cards-mobile{display:none;padding:14px;gap:12px;flex-direction:column}
+.m-card{
+  border:1px solid var(--line);border-radius:12px;padding:14px;
+  background:var(--bg);display:flex;flex-direction:column;gap:10px;
+}
+.m-row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.55);
+  backdrop-filter:blur(4px);z-index:100;
+  display:none;align-items:center;justify-content:center;padding:16px;
+}
+.modal-overlay.open{display:flex}
+.modal{
+  background:var(--panel);border:1px solid var(--line);
+  border-radius:16px;width:100%;max-width:460px;padding:24px;
+  box-shadow:var(--shadow);position:relative;
+}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.modal-head h3{font-size:17px;font-weight:700}
+.close-btn{background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer}
+.fg{margin-bottom:14px}
+.fg label{display:block;font-size:12.5px;font-weight:600;margin-bottom:5px}
+.fg input, .fg select{
+  width:100%;padding:10px 12px;border-radius:9px;
+  border:1px solid var(--line);background:var(--bg);color:var(--text);
+  font-size:13.5px;font-family:inherit;
+}
+
+.toast{
+  position:fixed;bottom:20px;right:20px;z-index:200;
+  background:var(--text);color:var(--panel);
+  padding:11px 16px;border-radius:10px;font-size:13px;font-weight:600;
+  box-shadow:var(--shadow);display:none;
+}
+.toast.show{display:block}
+
+@media(max-width:1024px){
+  .kpi-grid{grid-template-columns:repeat(3, minmax(0, 1fr))}
+}
+@media(max-width:768px){
+  .topbar{padding:12px 16px}
+  .container{padding:14px}
+  .kpi-grid{grid-template-columns:repeat(2, minmax(0, 1fr))}
+  .table-wrap{display:none}
+  .cards-mobile{display:flex}
+  .filters{width:100%;justify-content:stretch}
+  .filters .input, .filters .select{flex:1;min-width:130px}
+}
+@media(max-width:420px){
+  .kpi-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-badge">S</div>
+    <div>
+      <div class="brand-title">Platform SaaS Console</div>
+      <div class="brand-sub">Multi-Company Tenant Management</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <span class="pill-role" id="superEmailBadge">Super Admin</span>
+    <button class="btn btn-primary" onclick="openCreateModal()">+ New Company</button>
+    <button class="btn" id="themeBtn" title="Toggle Theme">🌓</button>
+    <a class="btn" href="/logout" onclick="localStorage.removeItem('auth_token');localStorage.removeItem('current_user')">Logout</a>
+  </div>
+</header>
+
+<main class="container">
+  <section class="kpi-grid">
+    <div class="kpi-card">
+      <div class="kpi-label">Total Companies</div>
+      <div class="kpi-val" id="kpiTotal">—</div>
+      <div class="kpi-sub">Registered tenant workspaces</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Active Tenants</div>
+      <div class="kpi-val" style="color:var(--green)" id="kpiActive">—</div>
+      <div class="kpi-sub">Operational workspaces</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Suspended</div>
+      <div class="kpi-val" style="color:var(--red)" id="kpiSuspended">—</div>
+      <div class="kpi-sub">Blocked access</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Employees</div>
+      <div class="kpi-val" id="kpiEmployees">—</div>
+      <div class="kpi-sub">Across all companies</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Users</div>
+      <div class="kpi-val" id="kpiUsers">—</div>
+      <div class="kpi-sub">Admins, HR & Staff accounts</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <div class="panel-title">Registered Companies</div>
+      <div class="filters">
+        <input class="input" type="text" id="searchInput" placeholder="Search company, code, or admin..." oninput="renderCompanies()" />
+        <select class="select" id="statusFilter" onchange="renderCompanies()">
+          <option value="">All Statuses</option>
+          <option value="Active">Active</option>
+          <option value="Suspended">Suspended</option>
+        </select>
+        <select class="select" id="planFilter" onchange="renderCompanies()">
+          <option value="">All Plans</option>
+          <option value="Free">Free</option>
+          <option value="Pro">Pro</option>
+          <option value="Enterprise">Enterprise</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Company</th>
+            <th>Workspace Code</th>
+            <th>Primary Admin</th>
+            <th>Employees / Users</th>
+            <th>Plan</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="companiesTbody">
+          <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:28px">Loading companies...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="cards-mobile" id="companiesCards"></div>
+  </section>
+</main>
+
+<!-- Create Company Modal -->
+<div class="modal-overlay" id="createModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Create New Company Tenant</h3>
+      <button class="close-btn" onclick="closeCreateModal()">&times;</button>
+    </div>
+    <form id="createForm" onsubmit="handleCreateCompany(event)">
+      <div class="fg">
+        <label>Company Name *</label>
+        <input type="text" id="newCompName" placeholder="e.g. Nova Cloud Systems" required />
+      </div>
+      <div class="fg">
+        <label>Industry</label>
+        <input type="text" id="newCompIndustry" placeholder="e.g. Software / FinTech" value="Technology" />
+      </div>
+      <div class="fg">
+        <label>Subscription Plan</label>
+        <select id="newCompPlan">
+          <option value="Free">Free</option>
+          <option value="Pro" selected>Pro</option>
+          <option value="Enterprise">Enterprise</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Company Admin Email *</label>
+        <input type="email" id="newCompAdminEmail" placeholder="e.g. admin@novacloud.com" required />
+      </div>
+      <div class="fg">
+        <label>Initial Admin Password *</label>
+        <input type="password" id="newCompAdminPwd" placeholder="Default: Admin@123" value="Admin@123" required />
+      </div>
+      <button class="btn btn-primary" style="width:100%;padding:11px" id="createBtn" type="submit">Create Company & Admin</button>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Company Modal -->
+<div class="modal-overlay" id="editModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3>Manage Tenant Settings</h3>
+      <button class="close-btn" onclick="closeEditModal()">&times;</button>
+    </div>
+    <form id="editForm" onsubmit="handleEditCompany(event)">
+      <input type="hidden" id="editCompId" />
+      <div class="fg">
+        <label>Company Name *</label>
+        <input type="text" id="editCompName" required />
+      </div>
+      <div class="fg">
+        <label>Industry</label>
+        <input type="text" id="editCompIndustry" />
+      </div>
+      <div class="fg">
+        <label>Plan</label>
+        <select id="editCompPlan">
+          <option value="Free">Free</option>
+          <option value="Pro">Pro</option>
+          <option value="Enterprise">Enterprise</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Status</label>
+        <select id="editCompStatus">
+          <option value="Active">Active</option>
+          <option value="Suspended">Suspended</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" style="width:100%;padding:11px" id="editBtn" type="submit">Save Changes</button>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toastBox"></div>
+
+<script src="/js/common.js"></script>
+<script>
+let allCompanies = [];
+
+// Theme
+const savedTheme = localStorage.getItem('edm_theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+document.documentElement.dataset.theme = savedTheme;
+document.getElementById('themeBtn').addEventListener('click', () => {
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem('edm_theme', next);
+});
+
+function showToast(msg) {
+  const el = document.getElementById('toastBox');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2800);
+}
+
+function escHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function copyCode(code) {
+  navigator.clipboard?.writeText(code);
+  showToast(`Copied workspace code: ${code}`);
+}
+
+async function loadCompanies() {
+  try {
+    const me = JSON.parse(localStorage.getItem('current_user') || 'null');
+    if (me?.email) document.getElementById('superEmailBadge').textContent = `Super Admin · ${me.email}`;
+
+    const data = await api('/api/saas/companies');
+    const s = data.summary || {};
+    document.getElementById('kpiTotal').textContent = s.total_companies ?? 0;
+    document.getElementById('kpiActive').textContent = s.active_companies ?? 0;
+    document.getElementById('kpiSuspended').textContent = s.suspended_companies ?? 0;
+    document.getElementById('kpiEmployees').textContent = s.total_employees ?? 0;
+    document.getElementById('kpiUsers').textContent = s.total_users ?? 0;
+
+    allCompanies = data.companies || [];
+    renderCompanies();
+  } catch (err) {
+    document.getElementById('companiesTbody').innerHTML =
+      `<tr><td colspan="7" style="text-align:center;color:var(--red);padding:24px">${escHtml(err.message)}</td></tr>`;
+  }
+}
+
+function renderCompanies() {
+  const q = (document.getElementById('searchInput').value || '').toLowerCase().trim();
+  const st = document.getElementById('statusFilter').value;
+  const pl = document.getElementById('planFilter').value;
+
+  const list = allCompanies.filter(c => {
+    if (st && c.status !== st) return false;
+    if (pl && c.plan !== pl) return false;
+    if (q) {
+      const hay = `${c.name} ${c.company_code} ${c.industry || ''} ${c.admin_email || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const tbody = document.getElementById('companiesTbody');
+  const cards = document.getElementById('companiesCards');
+
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:28px">No matching companies found.</td></tr>';
+    cards.innerHTML = '<div style="text-align:center;color:var(--muted);padding:20px">No matching companies found.</div>';
+    return;
+  }
+
+  tbody.innerHTML = list.map(c => {
+    const planCls = `badge-${(c.plan || 'Pro').toLowerCase()}`;
+    const statusCls = c.status === 'Active' ? 'badge-active' : 'badge-suspended';
+    const initial = (c.name || 'C').charAt(0).toUpperCase();
+    return `
+      <tr>
+        <td>
+          <div class="comp-cell">
+            <div class="comp-avatar">${escHtml(initial)}</div>
+            <div>
+              <div class="comp-name">${escHtml(c.name)}</div>
+              <div class="comp-meta">${escHtml(c.industry || 'General')}</div>
+            </div>
+          </div>
+        </td>
+        <td><span class="code-pill" onclick="copyCode('${escHtml(c.company_code)}')" title="Click to copy">${escHtml(c.company_code)} 📋</span></td>
+        <td><span style="font-size:13px">${escHtml(c.admin_email || '—')}</span></td>
+        <td><strong>${Number(c.employee_count || 0)}</strong> emp · <span style="color:var(--muted)">${Number(c.user_count || 0)} users</span></td>
+        <td><span class="badge ${planCls}">${escHtml(c.plan || 'Pro')}</span></td>
+        <td><span class="badge ${statusCls}">${escHtml(c.status)}</span></td>
+        <td>
+          <div class="actions-cell">
+            <button class="btn btn-primary btn-sm" onclick="switchWorkspace(${c.id})">Open Workspace →</button>
+            <button class="btn btn-sm" onclick="openEditModal(${c.id})">Edit</button>
+            <button class="btn btn-sm ${c.status === 'Active' ? 'btn-danger' : 'btn-success'}" onclick="toggleStatus(${c.id}, '${c.status === 'Active' ? 'Suspended' : 'Active'}')">
+              ${c.status === 'Active' ? 'Suspend' : 'Activate'}
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  cards.innerHTML = list.map(c => {
+    const planCls = `badge-${(c.plan || 'Pro').toLowerCase()}`;
+    const statusCls = c.status === 'Active' ? 'badge-active' : 'badge-suspended';
+    return `
+      <div class="m-card">
+        <div class="m-row">
+          <div>
+            <div class="comp-name">${escHtml(c.name)}</div>
+            <div class="comp-meta">${escHtml(c.industry || 'General')}</div>
+          </div>
+          <span class="badge ${statusCls}">${escHtml(c.status)}</span>
+        </div>
+        <div class="m-row" style="font-size:12.5px">
+          <span class="code-pill" onclick="copyCode('${escHtml(c.company_code)}')">${escHtml(c.company_code)} 📋</span>
+          <span class="badge ${planCls}">${escHtml(c.plan || 'Pro')}</span>
+        </div>
+        <div style="font-size:12.5px;color:var(--muted)">
+          Admin: <strong style="color:var(--text)">${escHtml(c.admin_email || '—')}</strong><br/>
+          Headcount: <strong>${Number(c.employee_count || 0)}</strong> employees · <strong>${Number(c.user_count || 0)}</strong> users
+        </div>
+        <div class="actions-cell">
+          <button class="btn btn-primary btn-sm" style="flex:1" onclick="switchWorkspace(${c.id})">Open Workspace →</button>
+          <button class="btn btn-sm" onclick="openEditModal(${c.id})">Edit</button>
+          <button class="btn btn-sm ${c.status === 'Active' ? 'btn-danger' : 'btn-success'}" onclick="toggleStatus(${c.id}, '${c.status === 'Active' ? 'Suspended' : 'Active'}')">
+            ${c.status === 'Active' ? 'Suspend' : 'Activate'}
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function switchWorkspace(companyId) {
+  try {
+    const res = await api('/api/saas/switch-company', {
+      method: 'POST',
+      body: JSON.stringify({ company_id: companyId })
+    });
+    if (res.token) localStorage.setItem('auth_token', res.token);
+    const cur = JSON.parse(localStorage.getItem('current_user') || '{}');
+    if (res.company) {
+      cur.company_id = res.company.id;
+      cur.company_name = res.company.name;
+      cur.company_code = res.company.company_code;
+      cur.company_plan = res.company.plan;
+      localStorage.setItem('current_user', JSON.stringify(cur));
+    }
+    showToast(res.message || 'Switching workspace...');
+    setTimeout(() => { window.location.href = '/dashboard'; }, 300);
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function toggleStatus(id, nextStatus) {
+  try {
+    await api(`/api/saas/companies/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ status: nextStatus })
+    });
+    showToast(`Company status updated to ${nextStatus}`);
+    loadCompanies();
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+function openCreateModal() {
+  document.getElementById('createForm').reset();
+  document.getElementById('newCompIndustry').value = 'Technology';
+  document.getElementById('newCompAdminPwd').value = 'Admin@123';
+  document.getElementById('createModal').classList.add('open');
+}
+function closeCreateModal() {
+  document.getElementById('createModal').classList.remove('open');
+}
+
+async function handleCreateCompany(e) {
+  e.preventDefault();
+  const btn = document.getElementById('createBtn');
+  btn.disabled = true;
+  btn.textContent = 'Creating...';
+  try {
+    const res = await api('/api/saas/companies', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: document.getElementById('newCompName').value.trim(),
+        industry: document.getElementById('newCompIndustry').value.trim(),
+        plan: document.getElementById('newCompPlan').value,
+        admin_email: document.getElementById('newCompAdminEmail').value.trim(),
+        password: document.getElementById('newCompAdminPwd').value
+      })
+    });
+    showToast(res.message || 'Company created!');
+    closeCreateModal();
+    loadCompanies();
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Create Company & Admin';
+  }
+}
+
+function openEditModal(id) {
+  const c = allCompanies.find(x => x.id === id);
+  if (!c) return;
+  document.getElementById('editCompId').value = c.id;
+  document.getElementById('editCompName').value = c.name || '';
+  document.getElementById('editCompIndustry').value = c.industry || 'Technology';
+  document.getElementById('editCompPlan').value = c.plan || 'Pro';
+  document.getElementById('editCompStatus').value = c.status || 'Active';
+  document.getElementById('editModal').classList.add('open');
+}
+function closeEditModal() {
+  document.getElementById('editModal').classList.remove('open');
+}
+
+async function handleEditCompany(e) {
+  e.preventDefault();
+  const id = document.getElementById('editCompId').value;
+  const btn = document.getElementById('editBtn');
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+  try {
+    await api(`/api/saas/companies/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        name: document.getElementById('editCompName').value.trim(),
+        industry: document.getElementById('editCompIndustry').value.trim(),
+        plan: document.getElementById('editCompPlan').value,
+        status: document.getElementById('editCompStatus').value
+      })
+    });
+    showToast('Company updated!');
+    closeEditModal();
+    loadCompanies();
+  } catch (err) {
+    showToast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save Changes';
+  }
+}
+
+loadCompanies();
+</script>
+</body>
+</html>

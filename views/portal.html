@@ -621,7 +621,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary)
   <div class="brand">
     <div class="logo">E</div>
     <div>
-      <h1>Employee Self-Service</h1>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <h1>Employee Self-Service</h1>
+        <span id="wsCompanyPill" style="display:none;padding:2px 8px;border-radius:6px;background:var(--soft);border:1px solid var(--line);font-size:11px;font-weight:700;cursor:pointer" title="Click to copy Company Code"></span>
+      </div>
       <small id="userDeptRole">Loading profile...</small>
     </div>
   </div>
@@ -1372,10 +1375,22 @@ async function loadSummary() {
       brandLogo.textContent = getInitials(data.employee.full_name);
     }
 
+    // Company Workspace Pill
+    const comp = data.company;
+    const wsPill = document.getElementById('wsCompanyPill');
+    if (wsPill && comp) {
+      wsPill.textContent = `${comp.name} · ${comp.code}`;
+      wsPill.style.display = 'inline-block';
+      wsPill.onclick = () => {
+        navigator.clipboard?.writeText(comp.code);
+        toast(`Copied workspace code: ${comp.code}`);
+      };
+    }
+
     // Role badge & Admin switch
     const curUser = JSON.parse(localStorage.getItem('current_user') || '{}');
-    if (curUser.role === 'admin' || curUser.role === 'hr') {
-      document.getElementById('userRoleBadge').textContent = curUser.role.toUpperCase();
+    if (curUser.role === 'admin' || curUser.role === 'hr' || curUser.role === 'super_admin') {
+      document.getElementById('userRoleBadge').textContent = curUser.role === 'super_admin' ? 'SUPER ADMIN' : curUser.role.toUpperCase();
       document.getElementById('adminSwitchWrap').style.display = 'block';
     }
 

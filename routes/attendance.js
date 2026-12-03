@@ -1,7 +1,9 @@
 const express = require('express');
 const { getPool } = require('../config/db');
+const { requireAuth } = require('../utils/auth');
 
 const router = express.Router();
+router.use(requireAuth(['admin', 'hr', 'super_admin']));
 
 function getTodayStr() {
   const d = new Date();
@@ -23,6 +25,7 @@ function getCurrentMonthStr() {
 router.get('/', async (req, res) => {
   try {
     const date = (req.query.date || getTodayStr()).slice(0, 10);
+    const cid = req.user.company_id;
     const pool = getPool();
 
     const [rows] = await pool.query(
@@ -30,8 +33,9 @@ router.get('/', async (req, res) => {
               a.id AS attendance_id, COALESCE(a.status, 'Unmarked') AS status, a.notes, a.date
        FROM employees e
        LEFT JOIN attendance a ON e.id = a.employee_id AND a.date = ?
+       WHERE e.company_id = ?
        ORDER BY e.full_name ASC`,
-      [date]
+      [date, cid]
     );
 
     const summary = {
@@ -65,12 +69,16 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ message: `Status must be one of: ${validStatuses.join(', ')}` });
     }
 
+    const cid = req.user.company_id;
     const pool = getPool();
+    const [[empChk]] = await pool.query('SELECT id FROM employees WHERE id = ? AND company_id = ?', [employee_id, cid]);
+    if (!empChk) return res.status(404).json({ message: 'Employee not found in your company.' });
+
     await pool.query(
-      `INSERT INTO attendance (employee_id, date, status, notes)
-       VALUES (?, ?, ?, ?)
+      `INSERT INTO attendance (company_id, employee_id, date, status, notes)
+       VALUES (?, ?, ?, ?, ?)
        ON DUPLICATE KEY UPDATE status = VALUES(status), notes = VALUES(notes)`,
-      [employee_id, cleanDate, status, notes || null]
+      [cid, employee_id, cleanDate, status, notes || null]
     );
 
     res.json({ message: `Attendance marked as ${status}.`, employee_id, date: cleanDate, status });
@@ -91,15 +99,16 @@ router.post('/bulk', async (req, res) => {
       return res.status(400).json({ message: 'Invalid status.' });
     }
 
+    const cid = req.user.company_id;
     const pool = getPool();
-    const [employees] = await pool.query('SELECT id FROM employees');
+    const [employees] = await pool.query('SELECT id FROM employees WHERE company_id = ?', [cid]);
     if (!employees.length) {
       return res.json({ message: 'No employees found to mark.' });
     }
 
-    const values = employees.map(e => [e.id, cleanDate, status]);
+    const values = employees.map(e => [cid, e.id, cleanDate, status]);
     await pool.query(
-      `INSERT INTO attendance (employee_id, date, status)
+      `INSERT INTO attendance (company_id, employee_id, date, status)
        VALUES ?
        ON DUPLICATE KEY UPDATE status = VALUES(status)`,
       [values]
@@ -117,6 +126,7 @@ router.post('/bulk', async (req, res) => {
 router.get('/summary', async (req, res) => {
   try {
     const month = (req.query.month || getCurrentMonthStr()).slice(0, 7);
+    const cid = req.user.company_id;
     const pool = getPool();
 
     const [rows] = await pool.query(
@@ -127,9 +137,10 @@ router.get('/summary', async (req, res) => {
               COALESCE(SUM(CASE WHEN a.status = 'Half Day' THEN 1 ELSE 0 END), 0) AS half_days
        FROM employees e
        LEFT JOIN attendance a ON e.id = a.employee_id AND DATE_FORMAT(a.date, '%Y-%m') = ?
+       WHERE e.company_id = ?
        GROUP BY e.id, e.emp_code, e.full_name, e.department, e.designation, e.avatar
        ORDER BY e.full_name ASC`,
-      [month]
+      [month, cid]
     );
 
     const formatted = rows.map(r => {
@@ -182,9 +193,10 @@ router.get('/employee/:id', async (req, res) => {
   try {
     const month = (req.query.month || getCurrentMonthStr()).slice(0, 7);
     const empId = req.params.id;
+    const cid = req.user.company_id;
     const pool = getPool();
 
-    const [empRows] = await pool.query('SELECT * FROM employees WHERE id = ?', [empId]);
+    const [empRows] = await pool.query('SELECT * FROM employees WHERE id = ? AND company_id = ?', [empId, cid]);
     if (!empRows.length) return res.status(404).json({ message: 'Employee not found.' });
 
     const [records] = await pool.query(

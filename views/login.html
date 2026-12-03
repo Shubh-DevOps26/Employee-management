@@ -210,6 +210,52 @@ body{
 }
 .role-pill .role-icon{font-size:14px}
 
+/* Auth Mode Switcher (Sign In vs Register Company) */
+.auth-tabs{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:6px;
+  background:var(--soft);
+  padding:4px;
+  border-radius:12px;
+  border:1px solid var(--line);
+  margin-bottom:20px;
+}
+.auth-tab{
+  background:transparent;
+  border:1px solid transparent;
+  color:var(--muted);
+  padding:9px 10px;
+  border-radius:9px;
+  font-size:13px;
+  font-weight:700;
+  cursor:pointer;
+  transition:all .16s ease;
+  font-family:inherit;
+}
+.auth-tab.active{
+  background:var(--panel);
+  color:var(--text);
+  border-color:var(--line);
+  box-shadow:0 2px 8px rgba(0,0,0,.07);
+}
+[data-theme="dark"] .auth-tab.active{
+  background:#21262d;
+  border-color:#30363d;
+  box-shadow:0 2px 8px rgba(0,0,0,.35);
+}
+.form-row-2{
+  display:grid;
+  grid-template-columns:1.35fr 1fr;
+  gap:10px;
+}
+.hint-text{
+  font-size:11.5px;
+  color:var(--muted);
+  margin-top:5px;
+  line-height:1.4;
+}
+
 /* Mobile Responsive */
 @media(max-width:480px){
   body{padding:14px}
@@ -219,6 +265,7 @@ body{
   .brand p{font-size:12.5px}
   .role-pills{padding:4px}
   .role-pill{padding:8px 4px;font-size:12px;gap:4px}
+  .form-row-2{grid-template-columns:1fr;gap:0}
   .theme-toggle{top:12px;right:12px;width:36px;height:36px}
 }
 </style>
@@ -227,61 +274,124 @@ body{
 
 <button class="theme-toggle" id="themeBtn" title="Toggle Theme" aria-label="Toggle Theme">🌓</button>
 
-<div class="login-card">
+<div class="login-card" style="max-width:440px">
   <div class="brand">
     <div class="brand-logo">E</div>
-    <h1>Workplace Portal</h1>
-    <p>Sign in with your role or employee credentials</p>
+    <h1 id="brandTitle">Workplace SaaS</h1>
+    <p id="brandSubtitle">Sign in to your company workspace or create a new one</p>
+  </div>
+
+  <!-- Sign In vs Register Company Switcher -->
+  <div class="auth-tabs" role="tablist" aria-label="Authentication Mode">
+    <button type="button" class="auth-tab active" id="tabSignIn" onclick="switchAuthMode('signin')">Sign In</button>
+    <button type="button" class="auth-tab" id="tabRegister" onclick="switchAuthMode('register')">+ Register Company</button>
   </div>
 
   <div id="alertBox" class="alert"></div>
 
-  <!-- Role Selector (Admin, HR, Employee) -->
-  <div class="role-selector-wrap">
-    <span class="role-label">Select Your Role</span>
-    <div class="role-pills" role="radiogroup" aria-label="Select Role">
-      <button type="button" class="role-pill" data-role="admin" id="roleBtnAdmin" onclick="selectRole('admin')">
-        <span class="role-icon">🛡️</span>
-        <span>Admin</span>
-      </button>
-      <button type="button" class="role-pill" data-role="hr" id="roleBtnHr" onclick="selectRole('hr')">
-        <span class="role-icon">👔</span>
-        <span>HR</span>
-      </button>
-      <button type="button" class="role-pill active" data-role="employee" id="roleBtnEmployee" onclick="selectRole('employee')">
-        <span class="role-icon">👤</span>
-        <span>Employee</span>
-      </button>
+  <!-- PANEL 1: SIGN IN -->
+  <div id="signInPanel">
+    <!-- Role Selector (Admin, HR, Employee) -->
+    <div class="role-selector-wrap">
+      <span class="role-label">Select Your Role</span>
+      <div class="role-pills" role="radiogroup" aria-label="Select Role">
+        <button type="button" class="role-pill" data-role="admin" id="roleBtnAdmin" onclick="selectRole('admin')">
+          <span class="role-icon">🛡️</span>
+          <span>Admin</span>
+        </button>
+        <button type="button" class="role-pill" data-role="hr" id="roleBtnHr" onclick="selectRole('hr')">
+          <span class="role-icon">👔</span>
+          <span>HR</span>
+        </button>
+        <button type="button" class="role-pill active" data-role="employee" id="roleBtnEmployee" onclick="selectRole('employee')">
+          <span class="role-icon">👤</span>
+          <span>Employee</span>
+        </button>
+      </div>
+      <input type="hidden" id="selectedRole" value="employee" />
     </div>
-    <input type="hidden" id="selectedRole" value="employee" />
+
+    <form id="loginForm" novalidate>
+      <div class="form-group">
+        <label for="loginCompanyCode">Company Workspace Code <span style="color:var(--muted);font-weight:500">(Optional)</span></label>
+        <div class="input-wrap">
+          <input type="text" id="loginCompanyCode" placeholder="e.g. COMP01 or ACME01 (leave blank if unsure)" style="text-transform:uppercase" autocomplete="organization" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="emailOrUsername" id="emailLabel">Email Address</label>
+        <div class="input-wrap">
+          <input type="text" id="emailOrUsername" placeholder="e.g. devaghanekar@gmail.com" required autocomplete="email" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <label for="password" style="margin-bottom:0">Password</label>
+          <a href="javascript:void(0)" onclick="openForgotPwd()" style="font-size:12px;color:var(--primary);text-decoration:none;font-weight:600">Forgot password?</a>
+        </div>
+        <div class="input-wrap">
+          <input type="password" id="password" placeholder="Enter password" required autocomplete="current-password" />
+          <button type="button" class="pwd-toggle" id="pwdToggle" title="Show/Hide Password">👁️</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-submit" id="submitBtn">
+        <span>Sign In</span>
+      </button>
+    </form>
+
+    <div style="text-align:center;font-size:11.5px;color:var(--muted);margin-top:16px">
+      Multi-Company Workspace: enter your Company Code if your email belongs to a specific tenant.
+    </div>
   </div>
 
-  <form id="loginForm" novalidate>
-    <div class="form-group">
-      <label for="emailOrUsername" id="emailLabel">Email Address</label>
-      <div class="input-wrap">
-        <input type="text" id="emailOrUsername" placeholder="e.g. devaghanekar@gmail.com" required autocomplete="email" />
+  <!-- PANEL 2: REGISTER NEW COMPANY -->
+  <div id="registerPanel" style="display:none">
+    <form id="registerCompanyForm" novalidate>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="regCompanyName">Company Name *</label>
+          <div class="input-wrap">
+            <input type="text" id="regCompanyName" placeholder="e.g. Acme Tech Pvt Ltd" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="regIndustry">Industry</label>
+          <div class="input-wrap">
+            <input type="text" id="regIndustry" placeholder="e.g. Technology" value="Technology" />
+          </div>
+        </div>
       </div>
-    </div>
 
-    <div class="form-group">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-        <label for="password" style="margin-bottom:0">Password</label>
-        <a href="javascript:void(0)" onclick="openForgotPwd()" style="font-size:12px;color:var(--primary);text-decoration:none;font-weight:600">Forgot password?</a>
+      <div class="form-group">
+        <label for="regAdminName">Admin Full Name *</label>
+        <div class="input-wrap">
+          <input type="text" id="regAdminName" placeholder="e.g. Rajesh Sharma" required />
+        </div>
       </div>
-      <div class="input-wrap">
-        <input type="password" id="password" placeholder="Enter password (any password)" required autocomplete="current-password" />
-        <button type="button" class="pwd-toggle" id="pwdToggle" title="Show/Hide Password">👁️</button>
+
+      <div class="form-group">
+        <label for="regAdminEmail">Admin Work Email *</label>
+        <div class="input-wrap">
+          <input type="email" id="regAdminEmail" placeholder="e.g. rajesh@acmetech.com" required autocomplete="email" />
+        </div>
       </div>
-    </div>
 
-    <button type="submit" class="btn-submit" id="submitBtn">
-      <span>Sign In</span>
-    </button>
-  </form>
+      <div class="form-group">
+        <label for="regPassword">Admin Password *</label>
+        <div class="input-wrap">
+          <input type="password" id="regPassword" placeholder="Minimum 4 characters" required autocomplete="new-password" />
+          <button type="button" class="pwd-toggle" id="regPwdToggle" title="Show/Hide Password">👁️</button>
+        </div>
+        <div class="hint-text">Creates a dedicated isolated company workspace with you as Company Admin.</div>
+      </div>
 
-  <div style="text-align:center;font-size:11.5px;color:var(--muted);margin-top:16px">
-    Select role, then enter your email address and any password to sign in.
+      <button type="submit" class="btn-submit" id="regSubmitBtn">
+        <span>Create Company Workspace</span>
+      </button>
+    </form>
   </div>
 </div>
 
@@ -331,6 +441,31 @@ pwdToggle.addEventListener('click', () => {
   pwdInput.type = isPass ? 'text' : 'password';
   pwdToggle.textContent = isPass ? '🔒' : '👁️';
 });
+
+const regPwdInput = document.getElementById('regPassword');
+const regPwdToggle = document.getElementById('regPwdToggle');
+if (regPwdToggle) {
+  regPwdToggle.addEventListener('click', () => {
+    const isPass = regPwdInput.type === 'password';
+    regPwdInput.type = isPass ? 'text' : 'password';
+    regPwdToggle.textContent = isPass ? '🔒' : '👁️';
+  });
+}
+
+// Auth Mode Switcher (Sign In vs Register Company)
+function switchAuthMode(mode) {
+  const isReg = mode === 'register';
+  document.getElementById('tabSignIn').classList.toggle('active', !isReg);
+  document.getElementById('tabRegister').classList.toggle('active', isReg);
+  document.getElementById('signInPanel').style.display = isReg ? 'none' : 'block';
+  document.getElementById('registerPanel').style.display = isReg ? 'block' : 'none';
+  document.getElementById('brandTitle').textContent = isReg ? 'Create Company Workspace' : 'Workplace SaaS';
+  document.getElementById('brandSubtitle').textContent = isReg
+    ? 'Launch an isolated HR, Payroll & Team Hub tenant in seconds'
+    : 'Sign in to your company workspace or create a new one';
+  const alertBox = document.getElementById('alertBox');
+  if (alertBox) alertBox.className = 'alert';
+}
 
 // Role Selection Switcher
 let currentRole = 'employee';
@@ -406,6 +541,7 @@ const submitBtn = document.getElementById('submitBtn');
 form.addEventListener('submit', async (e) => {
   e.preventDefault();
   alertBox.className = 'alert';
+  const companyCode = (document.getElementById('loginCompanyCode')?.value || '').trim().toUpperCase();
   const emailOrUsername = document.getElementById('emailOrUsername').value.trim();
   const password = document.getElementById('password').value;
 
@@ -443,7 +579,8 @@ form.addEventListener('submit', async (e) => {
       body: JSON.stringify({
         emailOrUsername,
         password,
-        role: currentRole
+        role: currentRole,
+        company_code: companyCode || undefined
       })
     });
     const data = await res.json();
@@ -456,12 +593,21 @@ form.addEventListener('submit', async (e) => {
     localStorage.setItem('auth_token', data.token);
     localStorage.setItem('current_user', JSON.stringify(data.user));
 
-    const roleName = data.user.role === 'admin' ? 'Admin' : (data.user.role === 'hr' ? 'HR' : 'Employee');
-    alertBox.textContent = `Login successful as ${roleName}! Redirecting...`;
+    const roleMap = {
+      super_admin: 'Super Admin',
+      admin: 'Admin',
+      hr: 'HR',
+      employee: 'Employee'
+    };
+    const roleName = roleMap[data.user.role] || 'User';
+    const wsLabel = data.user.company_name ? ` (${data.user.company_name})` : '';
+    alertBox.textContent = `Signed in as ${roleName}${wsLabel}! Redirecting...`;
     alertBox.className = 'alert success';
 
     setTimeout(() => {
-      if (data.user.role === 'employee') {
+      if (data.user.role === 'super_admin') {
+        window.location.href = '/saas-admin';
+      } else if (data.user.role === 'employee') {
         window.location.href = '/portal';
       } else {
         window.location.href = '/dashboard';
@@ -474,6 +620,81 @@ form.addEventListener('submit', async (e) => {
     submitBtn.innerHTML = '<span>Sign In</span>';
   }
 });
+
+// Register New Company Submit
+const regForm = document.getElementById('registerCompanyForm');
+const regSubmitBtn = document.getElementById('regSubmitBtn');
+if (regForm) {
+  regForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    alertBox.className = 'alert';
+
+    const company_name = document.getElementById('regCompanyName').value.trim();
+    const industry = (document.getElementById('regIndustry')?.value || 'Technology').trim();
+    const admin_name = document.getElementById('regAdminName').value.trim();
+    const admin_email = document.getElementById('regAdminEmail').value.trim();
+    const password = document.getElementById('regPassword').value;
+
+    if (!company_name || company_name.length < 2) {
+      alertBox.textContent = 'Please enter your Company Name (min 2 characters).';
+      alertBox.className = 'alert error';
+      document.getElementById('regCompanyName').focus();
+      return;
+    }
+    if (!admin_name) {
+      alertBox.textContent = 'Please enter Admin Full Name.';
+      alertBox.className = 'alert error';
+      document.getElementById('regAdminName').focus();
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(admin_email)) {
+      alertBox.textContent = 'Please enter a valid Admin Work Email address.';
+      alertBox.className = 'alert error';
+      document.getElementById('regAdminEmail').focus();
+      return;
+    }
+    if (!password || password.length < 4) {
+      alertBox.textContent = 'Password must be at least 4 characters.';
+      alertBox.className = 'alert error';
+      document.getElementById('regPassword').focus();
+      return;
+    }
+
+    regSubmitBtn.disabled = true;
+    regSubmitBtn.innerHTML = '<span>Creating Workspace...</span>';
+
+    try {
+      const res = await fetch('/api/auth/register-company', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          company_name,
+          industry: industry || 'Technology',
+          admin_name,
+          admin_email,
+          password
+        })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Could not create company workspace.');
+
+      localStorage.setItem('auth_token', data.token);
+      localStorage.setItem('current_user', JSON.stringify(data.user));
+
+      alertBox.textContent = `Workspace "${data.user.company_name}" (${data.user.company_code}) ready! Redirecting...`;
+      alertBox.className = 'alert success';
+
+      setTimeout(() => {
+        window.location.href = '/dashboard';
+      }, 450);
+    } catch (err) {
+      alertBox.textContent = err.message;
+      alertBox.className = 'alert error';
+      regSubmitBtn.disabled = false;
+      regSubmitBtn.innerHTML = '<span>Create Company Workspace</span>';
+    }
+  });
+}
 </script>
 </body>
 </html>
