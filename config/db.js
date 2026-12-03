@@ -359,6 +359,20 @@ async function initDatabase() {
     )
   `);
 
+  // SaaS Demo & Contact Requests Table (Landing Page)
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS demo_requests (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      full_name VARCHAR(120) NOT NULL,
+      email VARCHAR(150) NOT NULL,
+      phone VARCHAR(30) DEFAULT NULL,
+      company_name VARCHAR(150) DEFAULT NULL,
+      team_size VARCHAR(40) DEFAULT '1-25',
+      message TEXT DEFAULT NULL,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
   // Seed default admin, hr, and super_admin accounts if not present
   const saasMigrations = [
     "ALTER TABLE employees ADD COLUMN company_id INT NOT NULL DEFAULT 1",

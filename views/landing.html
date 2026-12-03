@@ -1,0 +1,1412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>WorkPulse SaaS — Multi-Company Employee &amp; HR Management Platform</title>
+<style>
+:root{
+  --nav-bg:#ffffff;
+  --hero-bg:linear-gradient(135deg,#e7effd 0%,#f0f5fe 58%,#e6eefc 100%);
+  --bg:#ffffff;
+  --soft:#f6f9fe;
+  --text:#1f2937;
+  --heading:#263238;
+  --muted:#64748b;
+  --line:#e2e8f0;
+  --blue:#0ea5e9;
+  --blue-dark:#0284c7;
+  --blue-soft:#e0f2fe;
+  --indigo:#2563eb;
+  --green:#16a34a;
+  --green-soft:#dcfce7;
+  --amber:#d97706;
+  --shadow-sm:0 6px 20px rgba(15,23,42,.06);
+  --shadow-md:0 14px 36px rgba(15,23,42,.10);
+  --radius:14px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  line-height:1.55;
+  overflow-x:hidden;
+}
+
+/* ==================== TOP NAVBAR (MATCHING SCREENSHOT FORMAT) ==================== */
+.navbar{
+  position:sticky;top:0;z-index:50;
+  background:var(--nav-bg);
+  border-bottom:1px solid #edf2f7;
+  box-shadow:0 2px 10px rgba(15,23,42,.03);
+}
+.nav-inner{
+  max-width:1280px;margin:0 auto;padding:0 28px;
+  height:74px;
+  display:flex;align-items:center;justify-content:space-between;gap:20px;
+}
+.brand-logo{
+  display:flex;align-items:center;gap:10px;text-decoration:none;
+}
+.brand-mark{
+  width:38px;height:38px;border-radius:10px;
+  background:linear-gradient(135deg,#0ea5e9,#2563eb);
+  color:#fff;font-weight:900;font-size:19px;
+  display:grid;place-items:center;
+  box-shadow:0 6px 14px rgba(14,165,233,.28);
+}
+.brand-text{
+  font-size:21px;font-weight:900;letter-spacing:.03em;color:#1e293b;
+}
+.brand-text span{color:#0ea5e9}
+
+.nav-links{
+  display:flex;align-items:center;gap:28px;
+}
+.nav-links a{
+  text-decoration:none;color:#334155;font-size:14.5px;font-weight:600;
+  padding:8px 2px;position:relative;transition:.16s;
+}
+.nav-links a:hover, .nav-links a.active{color:#0ea5e9}
+.nav-links a.active::after{
+  content:'';position:absolute;left:0;right:0;bottom:0;height:2.5px;
+  background:#0ea5e9;border-radius:2px;
+}
+
+.nav-actions{display:flex;align-items:center;gap:12px}
+.btn-outline{
+  padding:9px 22px;border-radius:7px;
+  border:1.5px solid #cbd5e1;background:#fff;color:#1e293b;
+  font-size:14px;font-weight:600;text-decoration:none;
+  transition:.16s;display:inline-flex;align-items:center;justify-content:center;
+}
+.btn-outline:hover{border-color:#0ea5e9;color:#0ea5e9}
+.btn-solid{
+  padding:10px 24px;border-radius:7px;border:none;
+  background:#0ea5e9;color:#fff;
+  font-size:14px;font-weight:600;text-decoration:none;cursor:pointer;
+  transition:.16s;display:inline-flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 16px rgba(14,165,233,.26);
+  font-family:inherit;
+}
+.btn-solid:hover{background:#0284c7;transform:translateY(-1px)}
+
+.mobile-toggle{
+  display:none;background:none;border:1px solid var(--line);border-radius:8px;
+  padding:6px 10px;font-size:20px;cursor:pointer;color:var(--text);
+}
+.mobile-drawer{
+  display:none;flex-direction:column;gap:10px;
+  padding:16px 24px 20px;background:#fff;border-bottom:1px solid var(--line);
+}
+.mobile-drawer.open{display:flex;animation:fadeUpIn .22s ease}
+.mobile-drawer a{text-decoration:none;color:#334155;font-weight:600;padding:6px 0}
+
+/* ==================== HERO SECTION (EXACT SCREENSHOT 2-COL FORMAT) ==================== */
+.hero{
+  background:var(--hero-bg);
+  padding:46px 28px 64px;
+  position:relative;
+  overflow-x:hidden;
+}
+.hero-inner{
+  max-width:1280px;margin:0 auto;
+  display:grid;
+  grid-template-columns:1.18fr .92fr;
+  gap:40px;
+  align-items:center;
+}
+
+/* Left Visual Collage Canvas (Fixed 620x540 Stage that scales cleanly on every screen!) */
+.collage-viewport{
+  width:620px;
+  max-width:100%;
+  height:540px;
+  margin:0 auto;
+  position:relative;
+  overflow:visible;
+}
+.collage{
+  position:relative;
+  width:620px;
+  height:540px;
+  transform-origin:top left;
+  display:flex;align-items:center;justify-content:center;
+  perspective:900px;
+}
+.center-logo-hub{
+  width:280px;height:280px;
+  position:relative;z-index:3;
+  display:flex;align-items:center;justify-content:center;
+  background:transparent;
+  animation:heroPop .7s cubic-bezier(.16,1,.3,1) both;
+}
+.center-logo-aura{
+  position:absolute;inset:-8px;border-radius:50%;
+  background:radial-gradient(circle,rgba(14,165,233,.16) 0%,rgba(37,99,235,.06) 52%,transparent 72%);
+  animation:boardBreath 5.5s ease-in-out infinite;
+  pointer-events:none;z-index:1;
+}
+.center-logo-ring{
+  position:absolute;inset:2px;border-radius:50%;
+  background:transparent;
+  border:2px dashed rgba(14,165,233,.45);
+  animation:spinSlow 20s linear infinite;
+  pointer-events:none;z-index:5;
+}
+.center-logo-ring::before,
+.center-logo-ring::after{
+  content:'';position:absolute;width:9px;height:9px;border-radius:50%;
+  left:50%;transform:translateX(-50%);
+}
+.center-logo-ring::before{
+  top:-5px;background:#0ea5e9;box-shadow:0 0 10px rgba(14,165,233,.7);
+}
+.center-logo-ring::after{
+  bottom:-5px;background:#2563eb;box-shadow:0 0 10px rgba(37,99,235,.6);
+}
+.center-logo-img{
+  width:236px;height:236px;object-fit:contain;
+  background:transparent;
+  position:relative;z-index:3;
+  filter:drop-shadow(0 14px 24px rgba(15,23,42,.14));
+  animation:svgFloat 4.2s ease-in-out infinite;
+  user-select:none;-webkit-user-drag:none;
+}
+@keyframes spinSlow{
+  from{transform:rotate(0deg)}
+  to{transform:rotate(360deg)}
+}
+
+/* Floating Browser-Window Cards & Feature Pills Around Hub */
+.float-win, .float-pill, .float-tile{
+  transition:transform .25s cubic-bezier(.16,1,.3,1), box-shadow .25s ease, border-color .25s ease;
+  will-change:transform;
+}
+.float-win:hover, .float-pill:hover, .float-tile:hover{
+  animation-play-state:paused;
+  border-color:#0ea5e9;
+  box-shadow:0 16px 34px rgba(14,165,233,.22);
+  z-index:12;
+  transform:translateY(-6px) scale(1.05);
+}
+.float-win{
+  position:absolute;z-index:4;
+  background:#fff;border:1px solid #dbe4f0;border-radius:10px;
+  box-shadow:0 12px 26px rgba(15,23,42,.09);
+  padding:8px 10px;width:154px;
+  animation:floatA 5.8s ease-in-out infinite;
+}
+.fw-dots{display:flex;gap:4px;margin-bottom:6px;opacity:.45}
+.fw-dots i{width:5px;height:5px;border-radius:50%;background:#64748b;display:block}
+.fw-mini-title{font-size:10.5px;font-weight:700;color:#0f172a;margin-top:4px}
+.fw-mini-sub{font-size:9.5px;color:#64748b}
+
+.float-pill{
+  position:absolute;z-index:5;
+  background:#fff;border:1px solid #dbe4f0;border-radius:8px;
+  box-shadow:0 8px 18px rgba(15,23,42,.08);
+  padding:6px 11px;
+  font-size:11px;font-weight:700;color:#1e293b;
+  display:inline-flex;align-items:center;gap:6px;
+  white-space:nowrap;
+  animation:floatB 6.4s ease-in-out infinite;
+}
+.float-tile{
+  position:absolute;z-index:5;
+  background:#fff;border:1.5px solid #cbd5e1;border-radius:10px;
+  box-shadow:0 8px 20px rgba(15,23,42,.09);
+  padding:8px 9px;text-align:center;width:100px;
+  font-size:10px;font-weight:700;color:#1e293b;
+  animation:floatC 5.2s ease-in-out infinite;
+}
+.float-tile .ic{font-size:19px;display:block;margin-bottom:2px}
+
+/* Non-overlapping Perimeter Coordinates Around 620x540 Center Logo Hub */
+.w-tl{top:2px;left:6px;width:152px;animation-delay:0s}
+.w-tr{top:2px;right:6px;width:162px;animation-delay:-1.4s}
+.w-ml{top:196px;left:0px;width:146px;animation-delay:-2.6s}
+.w-mr{top:190px;right:0px;width:152px;animation-delay:-0.9s}
+.w-bl{bottom:8px;left:6px;width:176px;animation-delay:-3.1s}
+.w-br{bottom:8px;right:6px;width:174px;animation-delay:-1.9s}
+.w-bc{bottom:8px;left:224px;width:168px;animation-delay:-2.2s}
+
+.p-sec{top:18px;left:212px;animation-delay:-0.5s}
+.p-rem{top:138px;left:0px;animation-delay:-1.8s}
+.p-pay{top:138px;right:0px;animation-delay:-3.0s}
+.p-rep{top:292px;left:2px;animation-delay:-1.1s}
+.p-exp{top:292px;right:2px;animation-delay:-2.5s}
+.p-easy{bottom:76px;left:256px;animation-delay:-0.7s}
+.p-cost{bottom:78px;right:12px;animation-delay:-2.9s}
+
+.t-att{top:56px;left:134px;animation-delay:-1.2s}
+.t-chat{top:56px;right:134px;animation-delay:-2.7s}
+.t-emp{bottom:108px;left:132px;animation-delay:-0.4s}
+.t-org{bottom:108px;right:132px;animation-delay:-2.1s}
+
+/* Animated Equalizer Bars in Salary Card */
+.anim-bar{width:12px;border-radius:3px;transform-origin:bottom}
+.ab1{height:14px;background:#93c5fd;animation:barWave 2.2s ease-in-out infinite}
+.ab2{height:22px;background:#3b82f6;animation:barWave 2.2s ease-in-out .3s infinite}
+.ab3{height:18px;background:#34d399;animation:barWave 2.2s ease-in-out .6s infinite}
+.ab4{height:26px;background:#0ea5e9;animation:barWave 2.2s ease-in-out .9s infinite}
+
+/* Animated Inner Text & Icons for Side Cards */
+.float-tile .ic, .win-ic-pulse{
+  display:inline-flex;align-items:center;justify-content:center;
+  animation:icBob 3.4s ease-in-out infinite;
+}
+.float-tile:nth-child(even) .ic{animation-delay:-1.7s}
+.fw-mini-title, .float-pill, .float-tile{
+  --txt-shift:0px;
+}
+.anim-sub{
+  display:block;
+  transition:opacity .32s ease, transform .32s ease;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.anim-sub.swap-out{opacity:0;transform:translateY(5px)}
+.live-chat-dot{
+  display:inline-block;width:7px;height:7px;border-radius:50%;
+  background:#22c55e;margin-right:3px;
+  animation:pulseDot 1.6s infinite;
+}
+.typing-dots{display:inline-flex;gap:2px;margin-left:2px;vertical-align:middle}
+.typing-dots i{
+  width:3.5px;height:3.5px;border-radius:50%;background:#0ea5e9;display:inline-block;
+  animation:typeDot 1.2s ease-in-out infinite;
+}
+.typing-dots i:nth-child(2){animation-delay:.2s}
+.typing-dots i:nth-child(3){animation-delay:.4s}
+.star-twinkle{
+  display:inline-block;color:#d97706;font-weight:800;
+  animation:starGlow 2.4s ease-in-out infinite;
+}
+.pts-pop{
+  display:inline-block;transition:transform .28s ease, opacity .28s ease;
+}
+.pts-pop.swap-out{opacity:0;transform:scale(.88)}
+.pill-sheen{
+  background:linear-gradient(90deg,#1e293b 0%,#1e293b 40%,#0ea5e9 50%,#1e293b 60%,#1e293b 100%);
+  background-size:240% auto;
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  animation:pillShine 5.2s linear infinite;
+}
+@keyframes icBob{
+  0%,100%{transform:translateY(0) scale(1)}
+  50%{transform:translateY(-3px) scale(1.08)}
+}
+@keyframes typeDot{
+  0%,60%,100%{transform:translateY(0);opacity:.4}
+  30%{transform:translateY(-3px);opacity:1}
+}
+@keyframes starGlow{
+  0%,100%{opacity:1;transform:scale(1)}
+  50%{opacity:.75;transform:scale(1.06)}
+}
+@keyframes pillShine{
+  0%{background-position:200% center}
+  100%{background-position:-40% center}
+}
+
+/* Right Hero Copy + Staggered Entrance */
+.hero-copy{padding-left:10px}
+.hero-copy h1{
+  font-size:44px;font-weight:800;line-height:1.18;
+  color:#2b343b;letter-spacing:-.025em;
+  animation:fadeUpIn .75s cubic-bezier(.16,1,.3,1) .08s both;
+}
+.hero-copy h1 .brand-blue{
+  color:#1890ff;
+  background:linear-gradient(90deg,#0ea5e9,#2563eb,#0ea5e9);
+  background-size:200% auto;
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  animation:gradientText 5s linear infinite;
+}
+.hero-copy .lead{
+  font-size:20px;color:#334155;font-weight:400;
+  margin-top:20px;line-height:1.48;max-width:490px;
+  animation:fadeUpIn .75s cubic-bezier(.16,1,.3,1) .2s both;
+}
+.hero-cta-wrap{
+  margin-top:28px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  animation:fadeUpIn .75s cubic-bezier(.16,1,.3,1) .32s both;
+}
+.btn-hero-demo{
+  width:100%;max-width:420px;
+  padding:16px 28px;border:none;border-radius:7px;
+  background:linear-gradient(135deg,#1890ff,#0284c7);color:#fff;
+  font-size:16px;font-weight:700;cursor:pointer;
+  box-shadow:0 10px 24px rgba(24,144,255,.32);
+  transition:.18s;font-family:inherit;text-align:center;
+  position:relative;overflow:hidden;
+}
+.btn-hero-demo::after{
+  content:'';position:absolute;top:0;left:-80%;width:55%;height:100%;
+  background:linear-gradient(120deg,transparent,rgba(255,255,255,.34),transparent);
+  transform:skewX(-22deg);
+  animation:sheenSweep 3.8s ease-in-out infinite;
+}
+.btn-hero-demo:hover{background:linear-gradient(135deg,#097ce6,#0369a1);transform:translateY(-2px);box-shadow:0 14px 30px rgba(24,144,255,.38)}
+.hero-subline{
+  margin-top:16px;font-size:13.5px;color:#475569;font-weight:500;
+  animation:fadeUpIn .75s cubic-bezier(.16,1,.3,1) .42s both;
+}
+
+/* ==================== KEYFRAME ANIMATIONS & SCROLL REVEAL ==================== */
+@keyframes floatA{
+  0%,100%{transform:translateY(0px)}
+  50%{transform:translateY(-8px)}
+}
+@keyframes floatB{
+  0%,100%{transform:translate(0px, 0px)}
+  50%{transform:translate(3px, -7px)}
+}
+@keyframes floatC{
+  0%,100%{transform:translateY(0px) rotate(0deg)}
+  50%{transform:translateY(-6px) rotate(1.2deg)}
+}
+@keyframes boardBreath{
+  0%,100%{transform:translateY(0px)}
+  50%{transform:translateY(-4px)}
+}
+@keyframes svgFloat{
+  0%,100%{transform:translateY(0px)}
+  50%{transform:translateY(-5px)}
+}
+@keyframes pulseDot{
+  0%{box-shadow:0 0 0 0 rgba(190,242,100,.8)}
+  70%{box-shadow:0 0 0 8px rgba(190,242,100,0)}
+  100%{box-shadow:0 0 0 0 rgba(190,242,100,0)}
+}
+@keyframes barWave{
+  0%,100%{transform:scaleY(1)}
+  50%{transform:scaleY(.55)}
+}
+@keyframes fadeUpIn{
+  from{opacity:0;transform:translateY(18px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes heroPop{
+  from{opacity:0;transform:scale(.93) translateY(14px)}
+  to{opacity:1;transform:scale(1) translateY(0)}
+}
+@keyframes gradientText{
+  0%{background-position:0% center}
+  100%{background-position:200% center}
+}
+@keyframes sheenSweep{
+  0%,65%{left:-80%}
+  100%{left:140%}
+}
+@keyframes fabRipple{
+  0%{box-shadow:0 0 0 0 rgba(34,197,94,.5), 0 10px 26px rgba(34,197,94,.38)}
+  70%{box-shadow:0 0 0 15px rgba(34,197,94,0), 0 10px 26px rgba(34,197,94,.38)}
+  100%{box-shadow:0 0 0 0 rgba(34,197,94,0), 0 10px 26px rgba(34,197,94,.38)}
+}
+
+.reveal{
+  opacity:0;
+  transform:translateY(24px);
+  transition:opacity .65s cubic-bezier(.16,1,.3,1), transform .65s cubic-bezier(.16,1,.3,1);
+  transition-delay:var(--d, 0ms);
+}
+.reveal.in{
+  opacity:1;
+  transform:translateY(0);
+}
+.role-panel.anim-swap{
+  animation:fadeUpIn .32s ease;
+}
+
+@media(prefers-reduced-motion:reduce){
+  *{animation:none !important;transition:none !important}
+  .reveal{opacity:1;transform:none}
+}
+
+/* ==================== FEATURES & MODULES SECTIONS ==================== */
+.section{padding:76px 28px}
+.section.alt{background:var(--soft);border-top:1px solid #eaf0f8;border-bottom:1px solid #eaf0f8}
+.container{max-width:1240px;margin:0 auto}
+.sec-head{text-align:center;max-width:720px;margin:0 auto 44px}
+.sec-tag{
+  display:inline-block;padding:5px 13px;border-radius:999px;
+  background:var(--blue-soft);color:var(--blue-dark);
+  font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;
+  margin-bottom:12px;
+}
+.sec-head h2{font-size:32px;font-weight:800;color:var(--heading);letter-spacing:-.02em}
+.sec-head p{font-size:15.5px;color:var(--muted);margin-top:10px}
+
+.feat-grid{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;
+}
+.feat-grid::-webkit-scrollbar{display:none}
+.feat-swipe-hint{
+  display:none;justify-content:space-between;align-items:center;
+  font-size:12px;font-weight:700;color:var(--blue-dark);
+  margin:0 auto 10px;padding:6px 12px;
+  background:var(--blue-soft);border-radius:999px;
+}
+.feat-swipe-bar{
+  display:none;align-items:center;justify-content:center;gap:12px;margin-top:8px;
+}
+.feat-nav-btn{
+  width:34px;height:34px;border-radius:50%;border:1px solid var(--line);
+  background:#fff;color:#0f172a;font-size:18px;font-weight:700;
+  display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px rgba(15,23,42,.06);
+  transition:.16s;
+}
+.feat-nav-btn:active{transform:scale(.92)}
+.feat-dots{display:flex;align-items:center;gap:6px}
+.feat-dot{
+  width:8px;height:8px;border-radius:999px;border:none;padding:0;
+  background:#cbd5e1;cursor:pointer;transition:width .24s ease, background .24s ease;
+}
+.feat-dot.active{width:22px;background:#0ea5e9}
+.feat-card{
+  background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+  padding:22px;box-shadow:var(--shadow-sm);transition:.18s;
+}
+.feat-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);border-color:#bae6fd}
+.feat-ic{
+  width:44px;height:44px;border-radius:11px;
+  background:var(--blue-soft);color:var(--blue-dark);
+  display:grid;place-items:center;font-size:21px;margin-bottom:14px;
+}
+.feat-card h3{font-size:15.5px;font-weight:700;color:#0f172a;margin-bottom:6px}
+.feat-card p{font-size:13px;color:var(--muted);line-height:1.5}
+.feat-badge{
+  display:inline-block;font-size:10.5px;font-weight:700;
+  padding:2px 8px;border-radius:999px;background:#dcfce7;color:#15803d;margin-bottom:8px;
+}
+
+/* Role / Updates Showcase Tabs */
+.role-tabs{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:28px}
+.r-tab{
+  padding:10px 20px;border-radius:999px;border:1px solid var(--line);
+  background:#fff;color:var(--muted);font-size:13.5px;font-weight:700;
+  cursor:pointer;font-family:inherit;transition:.15s;
+}
+.r-tab.active{background:#1890ff;color:#fff;border-color:#1890ff;box-shadow:0 6px 16px rgba(24,144,255,.24)}
+.role-panel{
+  background:#fff;border:1px solid var(--line);border-radius:16px;
+  padding:30px;box-shadow:var(--shadow-sm);
+  display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:center;
+}
+.role-list{list-style:none;display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.role-list li{display:flex;align-items:flex-start;gap:10px;font-size:14px;color:#334155}
+.role-mock{
+  background:linear-gradient(135deg,#eef5ff,#f8fbff);
+  border:1px solid #dbeafe;border-radius:14px;padding:22px;
+}
+.mock-kpi-row{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+.mock-kpi{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:12px}
+.mock-kpi small{font-size:11px;color:var(--muted);font-weight:600}
+.mock-kpi strong{display:block;font-size:18px;color:#0f172a;margin-top:2px}
+
+/* Pricing Grid */
+.price-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;max-width:1060px;margin:0 auto}
+.price-card{
+  background:#fff;border:1px solid var(--line);border-radius:16px;
+  padding:28px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;
+}
+.price-card.pop{border:2px solid #1890ff;box-shadow:0 16px 36px rgba(24,144,255,.14);position:relative}
+.pop-tag{
+  position:absolute;top:-12px;right:20px;background:#1890ff;color:#fff;
+  font-size:11px;font-weight:700;padding:4px 12px;border-radius:999px;
+}
+.price-amt{font-size:34px;font-weight:900;color:#0f172a;margin:12px 0 4px}
+.price-amt small{font-size:14px;font-weight:500;color:var(--muted)}
+.price-ul{list-style:none;display:flex;flex-direction:column;gap:9px;margin:18px 0 24px;flex:1}
+.price-ul li{font-size:13.5px;color:#334155}
+
+/* Contact & Demo Section */
+.contact-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:34px;align-items:start}
+.contact-card{
+  background:#fff;border:1px solid var(--line);border-radius:16px;
+  padding:28px;box-shadow:var(--shadow-sm);
+}
+.fg{margin-bottom:14px}
+.fg label{display:block;font-size:12.5px;font-weight:600;margin-bottom:5px;color:#334155}
+.fg input, .fg select, .fg textarea{
+  width:100%;padding:10px 12px;border-radius:9px;border:1px solid #cbd5e1;
+  font-size:13.5px;font-family:inherit;color:#0f172a;background:#fff;
+}
+.fg input:focus, .fg select:focus, .fg textarea:focus{outline:none;border-color:#1890ff}
+.fg-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+.footer{
+  background:#0f172a;color:#cbd5e1;padding:34px 28px;
+}
+.footer-inner{
+  max-width:1240px;margin:0 auto;
+  display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
+  font-size:13.5px;
+}
+.footer-links{display:flex;gap:18px;flex-wrap:wrap}
+.footer-links a{color:#94a3b8;text-decoration:none}
+.footer-links a:hover{color:#fff}
+
+/* Floating Quick Demo / Support Bubble (bottom-right like screenshot) */
+.fab-support{
+  position:fixed;right:22px;bottom:22px;z-index:60;
+  width:54px;height:54px;border-radius:50%;
+  background:#22c55e;color:#fff;border:none;cursor:pointer;
+  box-shadow:0 10px 26px rgba(34,197,94,.38);
+  display:grid;place-items:center;font-size:25px;
+  transition:.18s;
+  animation:fabRipple 2.4s infinite;
+}
+.fab-support:hover{transform:scale(1.06)}
+
+/* Modal */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(15,23,42,.55);backdrop-filter:blur(4px);
+  z-index:100;display:none;align-items:center;justify-content:center;padding:16px;
+}
+.modal-overlay.open{display:flex}
+.modal{
+  background:#fff;border-radius:16px;max-width:480px;width:100%;
+  padding:26px;box-shadow:0 24px 60px rgba(15,23,42,.25);position:relative;
+}
+.m-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.m-head h3{font-size:19px;font-weight:800;color:#0f172a}
+.m-close{background:none;border:none;font-size:24px;color:#64748b;cursor:pointer}
+.alert-msg{padding:10px 12px;border-radius:9px;font-size:13px;font-weight:600;margin-bottom:12px;display:none}
+.alert-msg.ok{display:block;background:#dcfce7;color:#15803d}
+.alert-msg.err{display:block;background:#fee2e2;color:#b91c1c}
+
+/* ==================== RESPONSIVE ==================== */
+@media(max-width:1100px){
+  .hero{padding:28px 22px 54px}
+  .hero-inner{grid-template-columns:1fr;text-align:center;gap:22px}
+  .hero-copy{padding-left:0}
+  .hero-copy h1{font-size:38px}
+  .hero-copy .lead{margin:16px auto 0;font-size:18px}
+  .hero-cta-wrap{justify-content:center}
+  .feat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .role-panel, .contact-grid{grid-template-columns:1fr}
+}
+@media(max-width:900px){
+  .nav-inner{height:64px;padding:0 18px}
+  .nav-links, .nav-actions{display:none}
+  .mobile-toggle{display:block}
+  .price-grid{grid-template-columns:1fr;max-width:440px}
+}
+@media(max-width:768px){
+  .feat-swipe-hint{display:flex}
+  .feat-swipe-bar{display:flex}
+  .feat-grid{
+    display:flex;
+    overflow-x:auto;
+    scroll-snap-type:x mandatory;
+    scroll-behavior:smooth;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    gap:14px;
+    padding:8px 24px 18px;
+    margin:0 -16px;
+  }
+  .feat-grid .feat-card{
+    flex:0 0 82%;
+    max-width:315px;
+    scroll-snap-align:center;
+    scroll-snap-stop:always;
+    opacity:1 !important;
+    transform:scale(.95);
+    transition:transform .25s cubic-bezier(.16,1,.3,1), box-shadow .25s ease, border-color .25s ease;
+  }
+  .feat-grid .feat-card.is-active{
+    transform:scale(1);
+    border-color:#38bdf8;
+    box-shadow:0 14px 30px rgba(14,165,233,.16);
+  }
+}
+@media(max-width:680px){
+  .nav-inner{height:60px;padding:0 16px}
+  .brand-mark{width:32px;height:32px;font-size:16px;border-radius:8px}
+  .brand-text{font-size:18px}
+  .hero{padding:18px 14px 66px}
+  .hero-inner{gap:18px}
+  .hero-copy h1{font-size:28px;line-height:1.22}
+  .hero-copy .lead{font-size:14.5px;margin-top:12px}
+  .hero-cta-wrap{margin-top:20px}
+  .btn-hero-demo{max-width:290px;padding:13px 20px;font-size:15px}
+  .hero-subline{font-size:12px;margin-top:14px;padding:0 18px}
+  .sec-head h2{font-size:25px}
+  .role-panel{padding:20px}
+  .fg-row{grid-template-columns:1fr}
+  .section{padding:48px 16px}
+  .fab-support{width:46px;height:46px;right:14px;bottom:14px;font-size:21px}
+}
+</style>
+</head>
+<body>
+
+<!-- STICKY WHITE HEADER -->
+<header class="navbar">
+  <div class="nav-inner">
+    <a class="brand-logo" href="#home">
+      <div class="brand-mark">W</div>
+      <div class="brand-text">WORK<span>PULSE</span></div>
+    </a>
+
+    <nav class="nav-links" aria-label="Main Navigation">
+      <a href="#home" class="active">Home</a>
+      <a href="#features">Features</a>
+      <a href="#modules">Modules</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#contact">Contact Us</a>
+    </nav>
+
+    <div class="nav-actions">
+      <a class="btn-outline" href="/login">Login</a>
+      <a class="btn-solid" href="/register">Register</a>
+    </div>
+
+    <button class="mobile-toggle" onclick="document.getElementById('mobileDrawer').classList.toggle('open')" aria-label="Menu">☰</button>
+  </div>
+  <div class="mobile-drawer" id="mobileDrawer">
+    <a href="#home" onclick="this.parentElement.classList.remove('open')">Home</a>
+    <a href="#features" onclick="this.parentElement.classList.remove('open')">Features</a>
+    <a href="#modules" onclick="this.parentElement.classList.remove('open')">Modules</a>
+    <a href="#pricing" onclick="this.parentElement.classList.remove('open')">Pricing</a>
+    <a href="#contact" onclick="this.parentElement.classList.remove('open')">Contact Us</a>
+    <div style="display:flex;gap:10px;margin-top:6px">
+      <a class="btn-outline" style="flex:1" href="/login">Login</a>
+      <a class="btn-solid" style="flex:1" href="/register">Register</a>
+    </div>
+  </div>
+</header>
+
+<!-- HERO SECTION (SAME VISUAL FORMAT AS SCREENSHOT) -->
+<section class="hero" id="home">
+  <div class="hero-inner">
+
+    <!-- LEFT COLLAGE SHOWCASE (Proportionally Scaled on Every Screen) -->
+    <div class="collage-viewport" id="collageViewport">
+    <div class="collage" id="collageStage">
+      <!-- Floating Window Top-Left -->
+      <div class="float-win w-tl">
+        <div class="fw-dots"><i></i><i></i><i></i></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="win-ic-pulse" style="width:36px;height:36px;border-radius:9px;background:#e0f2fe;font-size:18px;flex-shrink:0">📱</div>
+          <div style="min-width:0;flex:1">
+            <div class="fw-mini-title">Mobile ESS Portal</div>
+            <div class="fw-mini-sub anim-sub" data-ticker="Check-in · Payslips|Clocked In 09:30 ✓|18 Leaves Ready">Check-in · Payslips</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top Pills -->
+      <div class="float-pill p-sec">🔐 <span class="pill-sheen">Multi-Company Isolation</span></div>
+      <div class="float-pill p-rem">⏰ <span class="pill-sheen" style="animation-delay:-1.5s">Attendance &amp; Leave Alerts</span></div>
+
+      <!-- Floating Window Top-Right -->
+      <div class="float-win w-tr">
+        <div class="fw-dots"><i></i><i></i><i></i></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="win-ic-pulse" style="width:36px;height:36px;border-radius:9px;background:#dcfce7;font-size:18px;flex-shrink:0;animation-delay:-1.2s">⚡</div>
+          <div style="min-width:0;flex:1">
+            <div class="fw-mini-title">Task &amp; Payroll Auto</div>
+            <div class="fw-mini-sub anim-sub" data-ticker="PF · Tax · LOP Auto|Payslip PDF Sent ✓|Zero Manual Calc">PF · Tax · LOP Auto</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Floating Mini Tiles Above Center Hub -->
+      <div class="float-tile t-att"><span class="ic">📅</span><span class="pill-sheen">Attendance</span><br/><span class="fw-mini-sub anim-sub" data-ticker="Management|96% Present|Live Punch">Management</span></div>
+      <div class="float-tile t-chat"><span class="ic">💬</span><span class="live-chat-dot"></span><span class="pill-sheen">Real-Time</span><br/><span class="fw-mini-sub anim-sub" data-ticker="Team Chat|12 Online ●|SSE Instant">Team Chat</span></div>
+
+      <!-- Centerpiece Logo (Clean Transparent WorkPulse W Emblem + Rotating Ring Above) -->
+      <div class="center-logo-hub">
+        <div class="center-logo-aura"></div>
+        <img class="center-logo-img" src="/images/workpulse-logo.png" alt="WorkPulse Logo" />
+        <div class="center-logo-ring"></div>
+      </div>
+
+      <!-- Middle-Left Card -->
+      <div class="float-win w-ml">
+        <div class="fw-dots"><i></i><i></i><i></i></div>
+        <div style="font-size:11px;font-weight:800;color:#0f172a">🎉 <span class="pill-sheen">Team Culture Hub</span></div>
+        <div class="fw-mini-sub anim-sub" style="margin-top:3px" data-ticker="Birthdays · Kudos|🎂 Wish Sent Today|🏆 Team Alerts">Birthdays · Kudos</div>
+      </div>
+
+      <!-- Middle-Right Card + Pill -->
+      <div class="float-pill p-pay">💰 <span class="pill-sheen" style="animation-delay:-2.4s">Payroll &amp; PDF Payslips</span></div>
+      <div class="float-win w-mr">
+        <div class="fw-dots"><i></i><i></i><i></i></div>
+        <div style="font-size:11px;font-weight:800;color:#0f172a">📊 Salary &amp; Attendance</div>
+        <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:6px;margin-top:6px">
+          <div style="display:flex;align-items:flex-end;gap:4px;height:28px">
+            <span class="anim-bar ab1"></span>
+            <span class="anim-bar ab2"></span>
+            <span class="anim-bar ab3"></span>
+            <span class="anim-bar ab4"></span>
+          </div>
+          <span class="fw-mini-sub anim-sub" style="color:#0284c7;font-weight:700" data-ticker="98.4% Sync|100% Paid|Live KPIs">98.4% Sync</span>
+        </div>
+      </div>
+
+      <!-- Bottom Floating Tiles -->
+      <div class="float-tile t-emp"><span class="ic">👤</span><span class="pill-sheen">Employee</span><br/><span class="fw-mini-sub anim-sub" data-ticker="Directory|Verified ID|Org Profiles">Directory</span></div>
+      <div class="float-tile t-org"><span class="ic">🗓️</span><span class="pill-sheen">Meeting</span><br/><span class="fw-mini-sub anim-sub" data-ticker="Scheduler|3 Syncs Today|No Conflicts">Scheduler</span></div>
+
+      <!-- Left & Right Lower Pills -->
+      <div class="float-pill p-rep">📄 <span class="pill-sheen" style="animation-delay:-0.9s">Excel / PDF / CSV Export</span></div>
+      <div class="float-pill p-exp">✓ <span>Read Receipts &amp; Typing</span><span class="typing-dots"><i></i><i></i><i></i></span></div>
+
+      <!-- Bottom-Left Card -->
+      <div class="float-win w-bl">
+        <div class="fw-dots"><i></i><i></i><i></i></div>
+        <div class="fw-mini-title">🏆 Employee Recognition</div>
+        <div style="display:flex;gap:6px;margin-top:5px;font-size:11px;align-items:center">
+          <span class="pts-pop" data-ticker="🌟 +50 pts|👏 +25 Kudos|🔥 Top Star" style="background:#fef3c7;padding:2px 6px;border-radius:6px;font-weight:700">🌟 +50 pts</span>
+          <span class="star-twinkle" style="background:#e0f2fe;padding:2px 6px;border-radius:6px">★★★★★</span>
+        </div>
+      </div>
+
+      <!-- Bottom-Center Card & Pills -->
+      <div class="float-pill p-easy">✨ <span class="pill-sheen" style="animation-delay:-1.7s">Easy To Use</span></div>
+      <div class="float-win w-bc">
+        <div class="fw-mini-title">🏢 Company Code Join</div>
+        <div class="fw-mini-sub anim-sub" data-ticker="Verified onboarding|ACME01 Verified ✓|Isolated Workspace">Verified onboarding</div>
+      </div>
+
+      <!-- Bottom-Right Card -->
+      <div class="float-pill p-cost">🚀 <span class="pill-sheen" style="animation-delay:-3.1s">Instant Cloud Setup</span></div>
+      <div class="float-win w-br">
+        <div class="fw-dots"><i></i><i></i><i></i></div>
+        <div class="fw-mini-title">🛡️ Admin Company Settings</div>
+        <div class="fw-mini-sub anim-sub" style="margin-top:3px" data-ticker="Invite links · Roles|Org Chart Synced ✓|Admin Console">Invite links · Roles</div>
+      </div>
+    </div>
+    </div>
+
+    <!-- RIGHT HERO COPY & CTA (EXACT SCREENSHOT STRUCTURE) -->
+    <div class="hero-copy">
+      <h1>
+        <span class="brand-blue">WorkPulse</span> Helps You To<br />
+        Manage &amp; Grow Your<br />
+        Company Workforce
+      </h1>
+      <p class="lead">
+        All-In-One Multi-Company HRMS to Manage Your Employees, Attendance, Payroll, Leaves, Team Chat &amp; More..
+      </p>
+      <div class="hero-cta-wrap">
+        <button class="btn-hero-demo" onclick="openDemoModal()">Request For Free Demo</button>
+      </div>
+      <div class="hero-subline">
+        User-Friendly HRMS &nbsp;|&nbsp; Multi-Company SaaS &nbsp;|&nbsp; Real-Time Team Collaboration
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- FEATURES SECTION -->
+<section class="section" id="features">
+  <div class="container">
+    <div class="sec-head">
+      <span class="sec-tag">Complete SaaS Capabilities</span>
+      <h2>Everything Your HR Team &amp; Employees Need</h2>
+      <p>Built from the ground up for multi-company SaaS isolation, real-time communication, and effortless workforce operations.</p>
+    </div>
+
+    <div class="feat-swipe-hint" aria-hidden="true">
+      <span>👈 Swipe feature cards 👉</span>
+      <span id="featSwipeCounter">1 / 8</span>
+    </div>
+
+    <div class="feat-grid" id="featCarousel">
+      <div class="feat-card">
+        <span class="feat-badge">NEW SaaS</span>
+        <div class="feat-ic">🏢</div>
+        <h3>Multi-Company Workspaces</h3>
+        <p>Every company gets its own isolated database scope, Workspace Code, Admin, HR, and employee directory.</p>
+      </div>
+      <div class="feat-card">
+        <span class="feat-badge">NEW Admin</span>
+        <div class="feat-ic">⚙️</div>
+        <h3>Company Settings &amp; Invites</h3>
+        <p>Admins customize company profile, copy Workspace Codes, and share verified employee onboarding invite links.</p>
+      </div>
+      <div class="feat-card">
+        <span class="feat-badge">NEW Real-Time</span>
+        <div class="feat-ic">💬</div>
+        <h3>SSE Internal Team Chat</h3>
+        <p>Online/offline presence, live typing indicator, delivery &amp; per-user read receipts, channels, DMs &amp; file sharing.</p>
+      </div>
+      <div class="feat-card">
+        <span class="feat-badge">NEW Culture</span>
+        <div class="feat-ic">🏆</div>
+        <h3>Recognition &amp; Celebrations</h3>
+        <p>Automated Birthday &amp; Work Anniversary alerts, peer kudos badges, likes, and company leaderboard.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-ic">🗓️</div>
+        <h3>Meeting Scheduler</h3>
+        <p>Schedule Team Syncs or 1-on-1s with automatic attendee conflict detection, RSVP tracking &amp; notifications.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-ic">⏱️</div>
+        <h3>Attendance &amp; Web Punch</h3>
+        <p>Live clock check-in/check-out, monthly attendance tracking, half-day &amp; work-hour analytics.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-ic">🌴</div>
+        <h3>Leave Management</h3>
+        <p>Leave balance tracking across Casual, Sick &amp; Paid leaves with instant HR/Admin approval &amp; calendar views.</p>
+      </div>
+      <div class="feat-card">
+        <div class="feat-ic">💳</div>
+        <h3>Payroll &amp; Payslip Emails</h3>
+        <p>Automated salary calculation with Basic, HRA, PF, Tax, LOP deductions, instant PDF payslips &amp; email dispatch.</p>
+      </div>
+    </div>
+
+    <div class="feat-swipe-bar" aria-label="Feature Carousel Controls">
+      <button type="button" class="feat-nav-btn" onclick="stepFeatureCard(-1)" aria-label="Previous Feature">‹</button>
+      <div class="feat-dots" id="featDots"></div>
+      <button type="button" class="feat-nav-btn" onclick="stepFeatureCard(1)" aria-label="Next Feature">›</button>
+    </div>
+  </div>
+</section>
+
+<!-- ROLE PORTALS & MODULES SECTION -->
+<section class="section alt" id="modules">
+  <div class="container">
+    <div class="sec-head">
+      <span class="sec-tag">Role-Based Architecture</span>
+      <h2>Dedicated Experiences For Every Role</h2>
+      <p>Switch roles seamlessly with clean RBAC permissions across Platform Super Admin, Company Admin, HR, and Employees.</p>
+    </div>
+
+    <div class="role-tabs">
+      <button class="r-tab active" onclick="showRoleTab('admin', this)">🛡️ Company Admin</button>
+      <button class="r-tab" onclick="showRoleTab('hr', this)">👔 HR Manager</button>
+      <button class="r-tab" onclick="showRoleTab('employee', this)">👤 Employee Self-Service</button>
+      <button class="r-tab" onclick="showRoleTab('super', this)">🌐 Super Admin</button>
+    </div>
+
+    <div class="role-panel" id="rolePanel">
+      <div>
+        <h3 id="rpTitle" style="font-size:24px;font-weight:800;color:#0f172a">Company Admin Control Center</h3>
+        <p id="rpDesc" style="color:#475569;margin-top:8px">Full control over your registered company workspace, team structure, payroll runs, and verified employee onboarding links.</p>
+        <ul class="role-list" id="rpList">
+          <li>✅ Access Admin-only Company Settings (Name, Industry, Workspace Code &amp; Invite Link)</li>
+          <li>✅ Executive Analytics Dashboard with Headcount, Attrition &amp; Salary charts</li>
+          <li>✅ Full Employee CRUD, Bulk Excel/CSV Import &amp; PDF/Excel/CSV Reports</li>
+          <li>✅ Company-isolated Team Chat, #announcements, Recognition &amp; Meetings</li>
+        </ul>
+        <div style="margin-top:22px;display:flex;gap:12px;flex-wrap:wrap">
+          <a class="btn-solid" href="/register">Create Your Company</a>
+          <a class="btn-outline" href="/login">Sign In</a>
+        </div>
+      </div>
+      <div class="role-mock">
+        <div style="font-size:12px;font-weight:700;color:#0284c7" id="rpMockBadge">LIVE WORKSPACE SNAPSHOT</div>
+        <div style="font-size:18px;font-weight:800;color:#0f172a;margin-top:4px" id="rpMockTitle">Acme Tech Pvt Ltd · ACME01</div>
+        <div class="mock-kpi-row" id="rpMockKpis">
+          <div class="mock-kpi"><small>Active Employees</small><strong>124</strong></div>
+          <div class="mock-kpi"><small>Attendance Today</small><strong style="color:#16a34a">96%</strong></div>
+          <div class="mock-kpi"><small>Pending Leaves</small><strong style="color:#d97706">4</strong></div>
+          <div class="mock-kpi"><small>Monthly Payroll</small><strong>Ready</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING SECTION -->
+<section class="section" id="pricing">
+  <div class="container">
+    <div class="sec-head">
+      <span class="sec-tag">Transparent SaaS Plans</span>
+      <h2>Pocket Friendly Multi-Company Plans</h2>
+      <p>Start free with your company workspace and upgrade anytime as your workforce scales.</p>
+    </div>
+
+    <div class="price-grid">
+      <div class="price-card">
+        <div style="font-weight:700;color:#64748b">Free Starter</div>
+        <div class="price-amt">₹0 <small>/ month</small></div>
+        <p style="font-size:13px;color:var(--muted)">For small startups trying out cloud HR &amp; attendance.</p>
+        <ul class="price-ul">
+          <li>✔ Up to 15 Employees</li>
+          <li>✔ Attendance &amp; Leave Portal</li>
+          <li>✔ Employee Self-Service</li>
+          <li>✔ Team Chat Channels</li>
+        </ul>
+        <a class="btn-outline" href="/register">Get Started Free</a>
+      </div>
+
+      <div class="price-card pop">
+        <span class="pop-tag">Most Popular</span>
+        <div style="font-weight:700;color:#0284c7">Pro Workspace</div>
+        <div class="price-amt">₹1,999 <small>/ month</small></div>
+        <p style="font-size:13px;color:var(--muted)">Complete HR, Payroll, Analytics &amp; Real-time Team Hub.</p>
+        <ul class="price-ul">
+          <li>✔ Unlimited Employees</li>
+          <li>✔ Automated Payroll + Email Payslips</li>
+          <li>✔ Real-time Chat + File Sharing + Read Receipts</li>
+          <li>✔ Birthday/Anniversary Alerts &amp; Kudos</li>
+          <li>✔ Meeting Scheduler &amp; Org Chart</li>
+        </ul>
+        <a class="btn-solid" href="/register">Start Pro Workspace</a>
+      </div>
+
+      <div class="price-card">
+        <div style="font-weight:700;color:#7c3aed">Enterprise</div>
+        <div class="price-amt">Custom <small>/ annual</small></div>
+        <p style="font-size:13px;color:var(--muted)">For multi-branch groups needing Super Admin oversight.</p>
+        <ul class="price-ul">
+          <li>✔ Unlimited Company Tenants</li>
+          <li>✔ Platform Super Admin Console</li>
+          <li>✔ Priority Support &amp; Custom Integrations</li>
+          <li>✔ Dedicated Cloud Deployment</li>
+        </ul>
+        <button class="btn-outline" style="cursor:pointer;font-family:inherit" onclick="openDemoModal()">Book Enterprise Demo</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT & DEMO SECTION -->
+<section class="section alt" id="contact">
+  <div class="container">
+    <div class="contact-grid">
+      <div>
+        <span class="sec-tag">Get In Touch</span>
+        <h2 style="font-size:32px;font-weight:800;color:#0f172a;letter-spacing:-.02em">Ready To Transform Your HR Operations?</h2>
+        <p style="color:#475569;margin-top:12px;font-size:15px">
+          Request a personalized live walkthrough or create your isolated multi-company SaaS workspace in under 30 seconds.
+        </p>
+        <div style="margin-top:24px;display:flex;flex-direction:column;gap:14px;font-size:14px">
+          <div>🚀 <strong>Instant Onboarding:</strong> Auto-generated Company Code &amp; Invite Link</div>
+          <div>🔒 <strong>Zero Data Leakage:</strong> Strict per-company tenant isolation</div>
+          <div>💬 <strong>Live Collaboration:</strong> Real-time SSE Chat, Meetings &amp; Kudos</div>
+        </div>
+      </div>
+
+      <div class="contact-card">
+        <h3 style="font-size:18px;font-weight:800;margin-bottom:14px">Send Inquiry / Request Demo</h3>
+        <div class="alert-msg" id="contactAlert"></div>
+        <form id="contactForm" onsubmit="submitLeadForm(event, 'contact')">
+          <div class="fg-row">
+            <div class="fg">
+              <label>Your Name *</label>
+              <input type="text" id="c_name" placeholder="e.g. Deva Ghanekar" required />
+            </div>
+            <div class="fg">
+              <label>Work Email *</label>
+              <input type="email" id="c_email" placeholder="you@company.com" required />
+            </div>
+          </div>
+          <div class="fg-row">
+            <div class="fg">
+              <label>Company Name</label>
+              <input type="text" id="c_company" placeholder="e.g. Nova Cloud Systems" />
+            </div>
+            <div class="fg">
+              <label>Team Size</label>
+              <select id="c_size">
+                <option value="1-25">1 - 25 Employees</option>
+                <option value="26-100">26 - 100 Employees</option>
+                <option value="101-500">101 - 500 Employees</option>
+                <option value="500+">500+ Employees</option>
+              </select>
+            </div>
+          </div>
+          <div class="fg">
+            <label>Message / Requirements</label>
+            <textarea id="c_msg" rows="3" placeholder="Tell us about your team or payroll needs..."></textarea>
+          </div>
+          <button type="submit" class="btn-solid" style="width:100%;padding:12px" id="contactSubmitBtn">Submit Request</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div><strong style="color:#fff">WORKPULSE SaaS</strong> · Multi-Company Employee Management Platform</div>
+    <div class="footer-links">
+      <a href="#home">Home</a>
+      <a href="#features">Features</a>
+      <a href="#pricing">Pricing</a>
+      <a href="/login">Login</a>
+      <a href="/register">Register Company</a>
+    </div>
+  </div>
+</footer>
+
+<!-- Floating Action Button (bottom-right like screenshot) -->
+<button class="fab-support" onclick="openDemoModal()" title="Request Quick Demo">💬</button>
+
+<!-- REQUEST DEMO MODAL -->
+<div class="modal-overlay" id="demoModal">
+  <div class="modal">
+    <div class="m-head">
+      <h3>Request For Free Demo</h3>
+      <button class="m-close" onclick="closeDemoModal()">&times;</button>
+    </div>
+    <p style="font-size:13px;color:var(--muted);margin-bottom:14px">Leave your details for a guided demo, or register your company directly to test live right now.</p>
+    <div class="alert-msg" id="demoAlert"></div>
+    <form id="demoForm" onsubmit="submitLeadForm(event, 'modal')">
+      <div class="fg">
+        <label>Full Name *</label>
+        <input type="text" id="d_name" placeholder="e.g. Rajesh Sharma" required />
+      </div>
+      <div class="fg">
+        <label>Work Email *</label>
+        <input type="email" id="d_email" placeholder="rajesh@company.com" required />
+      </div>
+      <div class="fg-row">
+        <div class="fg">
+          <label>Phone Number</label>
+          <input type="text" id="d_phone" placeholder="+91 98XXXXXXXX" />
+        </div>
+        <div class="fg">
+          <label>Company Name</label>
+          <input type="text" id="d_company" placeholder="Acme Tech Pvt Ltd" />
+        </div>
+      </div>
+      <button type="submit" class="btn-solid" style="width:100%;padding:12px" id="demoSubmitBtn">Request Free Demo</button>
+    </form>
+    <div style="text-align:center;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:13px">
+      Want instant access? <a href="/register" style="color:#0ea5e9;font-weight:700;text-decoration:none">Create Company Workspace Free →</a>
+    </div>
+  </div>
+</div>
+
+<script>
+const ROLE_DATA = {
+  admin: {
+    title: 'Company Admin Control Center',
+    desc: 'Full control over your registered company workspace, team structure, payroll runs, and verified employee onboarding links.',
+    items: [
+      '✅ Access Admin-only Company Settings (Name, Industry, Workspace Code & Invite Link)',
+      '✅ Executive Analytics Dashboard with Headcount, Attrition & Salary charts',
+      '✅ Full Employee CRUD, Bulk Excel/CSV Import & PDF/Excel/CSV Reports',
+      '✅ Company-isolated Team Chat, #announcements, Recognition & Meetings'
+    ],
+    badge: 'LIVE WORKSPACE SNAPSHOT',
+    mockTitle: 'Acme Tech Pvt Ltd · ACME01',
+    kpis: [
+      ['Active Employees', '124', '#0f172a'],
+      ['Attendance Today', '96%', '#16a34a'],
+      ['Pending Leaves', '4', '#d97706'],
+      ['Monthly Payroll', 'Ready', '#0f172a']
+    ]
+  },
+  hr: {
+    title: 'HR Operations & Payroll Suite',
+    desc: 'Streamlined day-to-day workforce operations — attendance tracking, leave approvals, monthly payroll runs, and payslip emails.',
+    items: [
+      '✅ Approve/Reject employee leave requests with remarks & team calendar view',
+      '✅ Mark bulk attendance & audit check-in/check-out work hours',
+      '✅ Generate monthly payroll with PF, Tax & LOP calculations + Email Payslips',
+      '✅ Manage employee documents, Org Chart & team recognition events'
+    ],
+    badge: 'HR OPERATIONS CONSOLE',
+    mockTitle: 'HR Queue · ACME01',
+    kpis: [
+      ['Leave Approvals', '3 Waiting', '#d97706'],
+      ['Payslips Sent', '124 / 124', '#16a34a'],
+      ['Birthdays Today', '2 Wishes', '#0284c7'],
+      ['Interviews/Syncs', '5 Today', '#0f172a']
+    ]
+  },
+  employee: {
+    title: 'Employee Self-Service Portal (ESS)',
+    desc: 'Every employee sees verified Company Name before joining, punches attendance live, downloads payslips, and collaborates with teammates.',
+    items: [
+      '✅ Verified Company Onboarding via Workspace Code or Invite Link',
+      '✅ 1-Click Live Clock Check-In / Check-Out & Personal Attendance History',
+      '✅ Leave Balance breakdown, Apply Leave & Download Monthly PDF Payslips',
+      '✅ Real-time Team Chat, Birthday/Anniversary Wishes, Kudos & Meetings'
+    ],
+    badge: 'EMPLOYEE SELF-SERVICE',
+    mockTitle: 'My Portal · Verified Company',
+    kpis: [
+      ['Today Punch', 'Clocked In', '#16a34a'],
+      ['Leave Balance', '18 Days', '#0284c7'],
+      ['Team Chat', '3 Unread', '#7c3aed'],
+      ['Kudos Points', '125 pts', '#d97706']
+    ]
+  },
+  super: {
+    title: 'Platform Super Admin Console',
+    desc: 'SaaS owner control center to monitor all registered companies, manage plans/status, and open any tenant workspace.',
+    items: [
+      '✅ Platform-wide KPIs across all registered companies, employees & users',
+      '✅ Provision new companies + Admin accounts in one click',
+      '✅ Upgrade Plans (Free / Pro / Enterprise) or Suspend/Activate tenants',
+      '✅ Instant Open Workspace switcher to support any customer company'
+    ],
+    badge: 'PLATFORM SAAS CONTROL',
+    mockTitle: 'All Tenants Overview',
+    kpis: [
+      ['Total Companies', '18 Active', '#16a34a'],
+      ['Total Employees', '1,420', '#0284c7'],
+      ['Pro & Enterprise', '12 Paid', '#7c3aed'],
+      ['Uptime Isolation', '100%', '#16a34a']
+    ]
+  }
+};
+
+function showRoleTab(key, btn) {
+  document.querySelectorAll('.r-tab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const panel = document.getElementById('rolePanel');
+  if (panel) {
+    panel.classList.remove('anim-swap');
+    void panel.offsetWidth;
+    panel.classList.add('anim-swap');
+  }
+  const d = ROLE_DATA[key] || ROLE_DATA.admin;
+  document.getElementById('rpTitle').textContent = d.title;
+  document.getElementById('rpDesc').textContent = d.desc;
+  document.getElementById('rpList').innerHTML = d.items.map(i => `<li>${i}</li>`).join('');
+  document.getElementById('rpMockBadge').textContent = d.badge;
+  document.getElementById('rpMockTitle').textContent = d.mockTitle;
+  document.getElementById('rpMockKpis').innerHTML = d.kpis.map(([l, v, c]) =>
+    `<div class="mock-kpi"><small>${l}</small><strong style="color:${c}">${v}</strong></div>`
+  ).join('');
+}
+
+function openDemoModal() {
+  document.getElementById('demoAlert').className = 'alert-msg';
+  document.getElementById('demoModal').classList.add('open');
+}
+function closeDemoModal() {
+  document.getElementById('demoModal').classList.remove('open');
+}
+
+async function submitLeadForm(e, mode) {
+  e.preventDefault();
+  const isModal = mode === 'modal';
+  const alertEl = document.getElementById(isModal ? 'demoAlert' : 'contactAlert');
+  const btn = document.getElementById(isModal ? 'demoSubmitBtn' : 'contactSubmitBtn');
+  alertEl.className = 'alert-msg';
+
+  const payload = isModal ? {
+    full_name: document.getElementById('d_name').value.trim(),
+    email: document.getElementById('d_email').value.trim(),
+    phone: document.getElementById('d_phone').value.trim(),
+    company_name: document.getElementById('d_company').value.trim()
+  } : {
+    full_name: document.getElementById('c_name').value.trim(),
+    email: document.getElementById('c_email').value.trim(),
+    company_name: document.getElementById('c_company').value.trim(),
+    team_size: document.getElementById('c_size').value,
+    message: document.getElementById('c_msg').value.trim()
+  };
+
+  btn.disabled = true;
+  const origText = btn.textContent;
+  btn.textContent = 'Submitting...';
+
+  try {
+    const res = await fetch('/api/auth/request-demo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Submission failed.');
+    alertEl.textContent = data.message;
+    alertEl.className = 'alert-msg ok';
+    e.target.reset();
+  } catch (err) {
+    alertEl.textContent = err.message;
+    alertEl.className = 'alert-msg err';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = origText;
+  }
+}
+
+// Highlight active nav link on click
+document.querySelectorAll('.nav-links a').forEach(a => {
+  a.addEventListener('click', () => {
+    document.querySelectorAll('.nav-links a').forEach(x => x.classList.remove('active'));
+    a.classList.add('active');
+  });
+});
+
+// Smooth Scroll-Reveal Animations & Section Scroll-Spy
+(function initMotion() {
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const targets = [
+    ...document.querySelectorAll('.sec-head, .role-panel, .contact-card'),
+    ...document.querySelectorAll('.feat-card'),
+    ...document.querySelectorAll('.price-card')
+  ];
+  targets.forEach((el, idx) => {
+    el.classList.add('reveal');
+    if (el.classList.contains('feat-card') || el.classList.contains('price-card')) {
+      el.style.setProperty('--d', ((idx % 4) * 75) + 'ms');
+    }
+  });
+
+  if (reduced || !('IntersectionObserver' in window)) {
+    targets.forEach(el => el.classList.add('in'));
+  } else {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    targets.forEach(el => io.observe(el));
+
+    // Top Nav Scroll-Spy
+    const sections = ['home', 'features', 'modules', 'pricing', 'contact']
+      .map(id => document.getElementById(id))
+      .filter(Boolean);
+    const spy = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          document.querySelectorAll('.nav-links a').forEach(a => {
+            a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id);
+          });
+        }
+      });
+    }, { rootMargin: '-35% 0px -55% 0px' });
+    sections.forEach(s => spy.observe(s));
+  }
+
+  // Proportional Responsive Stage Scaling (keeps exact orbital showcase intact on 360px phones to 4K monitors)
+  function scaleCollage() {
+    const vp = document.getElementById('collageViewport');
+    const stage = document.getElementById('collageStage');
+    if (!vp || !stage || !vp.parentElement) return;
+    const avail = Math.min(620, vp.parentElement.clientWidth);
+    const scale = Math.max(0.45, Math.min(1, avail / 620));
+    vp.style.width = Math.round(620 * scale) + 'px';
+    vp.style.height = Math.round(540 * scale) + 'px';
+    stage.style.transform = `scale(${scale.toFixed(4)})`;
+  }
+  scaleCollage();
+  window.addEventListener('resize', scaleCollage, { passive: true });
+  window.addEventListener('orientationchange', () => setTimeout(scaleCollage, 100), { passive: true });
+
+  // Mobile Features Horizontal Swipe Card Carousel
+  (function initFeatureCarousel() {
+    const track = document.getElementById('featCarousel');
+    const dotsWrap = document.getElementById('featDots');
+    const counterEl = document.getElementById('featSwipeCounter');
+    if (!track || !dotsWrap) return;
+    const cards = Array.from(track.querySelectorAll('.feat-card'));
+    if (!cards.length) return;
+
+    let activeIdx = 0;
+    dotsWrap.innerHTML = cards.map((_, i) =>
+      `<button type="button" class="feat-dot${i === 0 ? ' active' : ''}" aria-label="Feature ${i + 1}" onclick="goFeatureCard(${i})"></button>`
+    ).join('');
+    const dots = Array.from(dotsWrap.querySelectorAll('.feat-dot'));
+
+    function setActive(idx) {
+      activeIdx = Math.max(0, Math.min(cards.length - 1, idx));
+      cards.forEach((c, i) => c.classList.toggle('is-active', i === activeIdx));
+      dots.forEach((d, i) => d.classList.toggle('active', i === activeIdx));
+      if (counterEl) counterEl.textContent = `${activeIdx + 1} / ${cards.length}`;
+    }
+
+    window.goFeatureCard = function (idx) {
+      const target = cards[Math.max(0, Math.min(cards.length - 1, idx))];
+      if (!target) return;
+      const offset = target.offsetLeft - (track.clientWidth - target.clientWidth) / 2;
+      track.scrollTo({ left: Math.max(0, offset), behavior: 'smooth' });
+      setActive(idx);
+    };
+
+    window.stepFeatureCard = function (delta) {
+      window.goFeatureCard((activeIdx + delta + cards.length) % cards.length);
+    };
+
+    let scrollRaf = null;
+    track.addEventListener('scroll', () => {
+      if (scrollRaf) cancelAnimationFrame(scrollRaf);
+      scrollRaf = requestAnimationFrame(() => {
+        const center = track.scrollLeft + track.clientWidth / 2;
+        let best = 0;
+        let bestDist = Infinity;
+        cards.forEach((c, i) => {
+          const cardCenter = c.offsetLeft + c.clientWidth / 2;
+          const dist = Math.abs(cardCenter - center);
+          if (dist < bestDist) { bestDist = dist; best = i; }
+        });
+        setActive(best);
+      });
+    }, { passive: true });
+
+    setActive(0);
+  })();
+
+  // Staggered Live Text Ticker Inside Floating Collage Cards
+  if (!reduced) {
+    const tickers = Array.from(document.querySelectorAll('[data-ticker]'));
+    tickers.forEach((el, idx) => {
+      const items = el.getAttribute('data-ticker').split('|').map(s => s.trim()).filter(Boolean);
+      if (items.length < 2) return;
+      let step = 0;
+      setTimeout(() => {
+        setInterval(() => {
+          step = (step + 1) % items.length;
+          el.classList.add('swap-out');
+          setTimeout(() => {
+            el.textContent = items[step];
+            el.classList.remove('swap-out');
+          }, 260);
+        }, 2800 + (idx % 4) * 350);
+      }, idx * 420);
+    });
+  }
+
+  // Subtle Mouse Parallax on Desktop Hero Collage
+  if (!reduced && window.innerWidth > 900) {
+    const collage = document.getElementById('collageStage');
+    const items = document.querySelectorAll('.float-win, .float-pill, .float-tile');
+    if (collage && items.length) {
+      let rafId = null;
+      collage.addEventListener('mousemove', (e) => {
+        const rect = collage.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(() => {
+          items.forEach((el, i) => {
+            if (el.matches(':hover')) return;
+            const depth = ((i % 3) + 1) * 5.5;
+            el.style.marginLeft = (nx * depth).toFixed(1) + 'px';
+            el.style.marginTop = (ny * depth).toFixed(1) + 'px';
+          });
+        });
+      });
+      collage.addEventListener('mouseleave', () => {
+        if (rafId) cancelAnimationFrame(rafId);
+        items.forEach(el => {
+          el.style.marginLeft = '';
+          el.style.marginTop = '';
+        });
+      });
+    }
+  }
+})();
+</script>
+</body>
+</html>

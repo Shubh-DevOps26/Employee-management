@@ -688,6 +688,9 @@ kbd{background:var(--soft);border:1px solid var(--line);border-radius:6px;paddin
     <a class="nav" id="navSaasAdmin" data-tip="SaaS Super Admin" href="/saas-admin" aria-label="SaaS Console" style="display:none;color:var(--primary)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
     </a>
+    <button class="nav" id="navCompanySettings" data-tip="Company Settings" onclick="openCompanySettings()" aria-label="Company Settings" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </button>
     <div class="spacer"></div>
     <button class="nav" id="themeBtn" data-tip="Dark / Light mode" title="Toggle theme" aria-label="Theme">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
@@ -1002,6 +1005,76 @@ kbd{background:var(--soft);border:1px solid var(--line);border-radius:6px;paddin
       <div class="m-foot">
         <button type="button" class="btn" onclick="$('#quickLeaveOverlay').classList.remove('open')">Cancel</button>
         <button type="submit" class="btn primary">Submit Leave</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Company Settings Modal (Admin Only) -->
+<div class="overlay" id="companySettingsOverlay">
+  <div class="modal" style="max-width:540px">
+    <div class="m-head">
+      <h3>⚙️ Company Workspace Settings</h3>
+      <button class="x" onclick="closeCompanySettings()">×</button>
+    </div>
+    <form id="companySettingsForm" onsubmit="saveCompanySettings(event)">
+      <div class="m-body" style="display:flex;flex-direction:column;gap:14px">
+        <div class="formalert" id="csAlert"></div>
+
+        <!-- Workspace Code & Employee Invite Card -->
+        <div style="background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:14px">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <div>
+              <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)">Company Workspace Code</div>
+              <div id="csCodeDisplay" style="font-size:20px;font-weight:800;font-family:ui-monospace,Consolas,monospace;color:var(--primary);margin-top:2px">—</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button type="button" class="btn sm" onclick="copyCompanyCode()">📋 Copy Code</button>
+              <button type="button" class="btn primary sm" onclick="copyEmployeeInviteLink()">🔗 Copy Invite Link</button>
+            </div>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.45">
+            Naye employees aur HR login page par ye <strong>Company Code</strong> daalenge ya aapke <strong>Invite Link</strong> se login karenge, toh unhe aapki company ka naam verify hokar dikhega aur account isi company mein banega.
+          </div>
+          <div style="margin-top:8px">
+            <input type="text" id="csInviteUrl" readonly onclick="this.select()" style="width:100%;font-size:12px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-family:ui-monospace,Consolas,monospace" />
+          </div>
+        </div>
+
+        <!-- Stats Summary -->
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px" id="csStatsGrid">
+          <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center">
+            <div style="font-size:11px;color:var(--muted);font-weight:600">Plan</div>
+            <div id="csPlan" style="font-size:14px;font-weight:800;color:var(--primary);margin-top:2px">—</div>
+          </div>
+          <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center">
+            <div style="font-size:11px;color:var(--muted);font-weight:600">Status</div>
+            <div id="csStatus" style="font-size:14px;font-weight:800;color:var(--green);margin-top:2px">—</div>
+          </div>
+          <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center">
+            <div style="font-size:11px;color:var(--muted);font-weight:600">Employees</div>
+            <div id="csEmpCount" style="font-size:14px;font-weight:800;margin-top:2px">0</div>
+          </div>
+          <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center">
+            <div style="font-size:11px;color:var(--muted);font-weight:600">Users (HR/Admin)</div>
+            <div id="csUserCount" style="font-size:14px;font-weight:800;margin-top:2px">0</div>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="field">
+            <label>Company Name *</label>
+            <input type="text" id="csName" required minlength="2" placeholder="e.g. Acme Tech Pvt Ltd" />
+          </div>
+          <div class="field">
+            <label>Industry</label>
+            <input type="text" id="csIndustry" placeholder="e.g. Technology" />
+          </div>
+        </div>
+      </div>
+      <div class="m-foot">
+        <button type="button" class="btn" onclick="closeCompanySettings()">Close</button>
+        <button type="submit" class="btn primary" id="csSaveBtn">Save Company Settings</button>
       </div>
     </form>
   </div>
@@ -1564,23 +1637,29 @@ function renderOverview(el) {
   const mini = e => `<div class="mini" data-pick="${e.id}">${avatar(e)}<div><div class="n">${esc(e.full_name)}</div><div class="d">${esc(e.designation)} · ${money(e.salary)}</div></div></div>`;
 
   const curWs = JSON.parse(localStorage.getItem('current_user') || '{}');
-  const wsTitle = curWs.company_name ? `${esc(curWs.company_name)} · ${esc(curWs.company_code || 'COMP01')}` : 'Workforce Intelligence';
+  const wsName = curWs.company_name || 'Default Organization';
+  const wsCode = curWs.company_code || 'COMP01';
+  const isAdminUser = ['admin', 'super_admin'].includes(curWs.role);
   const saasBtn = curWs.role === 'super_admin'
     ? `<a class="btn sm" href="/saas-admin" style="border-color:var(--primary);color:var(--primary)">🛡️ SaaS Console</a>`
+    : '';
+  const settingsBtn = isAdminUser
+    ? `<button class="btn sm" onclick="openCompanySettings()" title="Company Info & Invite Code">⚙️ Settings</button>`
     : '';
 
   el.innerHTML = `
   <div class="dhead">
     <button class="back" id="backBtn">‹</button>
     <div class="who">
-      <div class="exec-badge" style="cursor:pointer" title="Click to copy workspace code" onclick="navigator.clipboard?.writeText('${esc(curWs.company_code || 'COMP01')}')">
+      <div class="exec-badge" style="cursor:pointer" title="Click to copy workspace code: ${esc(wsCode)}" onclick="navigator.clipboard?.writeText('${esc(wsCode)}');toast('Copied Company Code: ${esc(wsCode)}')">
         <span class="live-beacon-sm"></span>
-        <span>${wsTitle}</span>
+        <span>${esc(wsName)} · ${esc(wsCode)}</span>
       </div>
-      <h2>Executive Analytics &amp; Overview</h2>
+      <h2>${esc(wsName)} — Analytics &amp; Overview</h2>
       <div class="role">Real-time metrics, headcount analysis, diversity, and upcoming milestones</div>
     </div>
     <div class="dhead-actions">
+      ${settingsBtn}
       ${saasBtn}
       <a class="btn primary sm" href="/report" style="box-shadow:0 4px 14px rgba(79,70,229,.3)">📊 Full Report ›</a>
     </div>
@@ -2497,6 +2576,7 @@ document.addEventListener('keydown', e => {
   const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName);
   if (e.key === 'Escape') {
     if ($('#cOverlay').classList.contains('open')) { closeConfirm(false); return; }
+    if ($('#companySettingsOverlay')?.classList.contains('open')) { closeCompanySettings(); return; }
     if ($('#quickLeaveOverlay').classList.contains('open')) { $('#quickLeaveOverlay').classList.remove('open'); return; }
     if ($('#bulkImportOverlay').classList.contains('open')) { $('#bulkImportOverlay').classList.remove('open'); return; }
     if ($('#docUploadOverlay').classList.contains('open')) { $('#docUploadOverlay').classList.remove('open'); return; }
@@ -2506,11 +2586,89 @@ document.addEventListener('keydown', e => {
   else if (!typing && (e.key === 'n' || e.key === 'N') && !$('#overlay').classList.contains('open')) { e.preventDefault(); openForm(); }
 });
 
+/* ---------- Company Settings (Admin Only) ---------- */
+let currentCompanyData = null;
+
+async function openCompanySettings() {
+  const overlay = $('#companySettingsOverlay');
+  if (!overlay) return;
+  const alertEl = $('#csAlert');
+  if (alertEl) { alertEl.textContent = ''; alertEl.className = 'formalert'; }
+  overlay.classList.add('open');
+
+  try {
+    const info = await api('/api/auth/company-info');
+    if (info && info.company) {
+      currentCompanyData = info.company;
+      const c = info.company;
+      const st = info.stats || {};
+      $('#csCodeDisplay').textContent = c.company_code || 'COMP01';
+      $('#csInviteUrl').value = `${location.origin}/login?company=${encodeURIComponent(c.company_code || 'COMP01')}`;
+      $('#csName').value = c.name || '';
+      $('#csIndustry').value = c.industry || 'Technology';
+      $('#csPlan').textContent = c.plan || 'Pro';
+      $('#csStatus').textContent = c.status || 'Active';
+      $('#csStatus').style.color = c.status === 'Suspended' ? 'var(--red)' : 'var(--green)';
+      $('#csEmpCount').textContent = st.employee_count ?? 0;
+      $('#csUserCount').textContent = st.user_count ?? 0;
+    }
+  } catch (err) {
+    if (alertEl) { alertEl.textContent = err.message; alertEl.className = 'formalert err'; }
+  }
+}
+
+function closeCompanySettings() {
+  $('#companySettingsOverlay')?.classList.remove('open');
+}
+
+function copyCompanyCode() {
+  const code = $('#csCodeDisplay')?.textContent?.trim();
+  if (!code || code === '—') return;
+  navigator.clipboard?.writeText(code);
+  toast(`Copied Company Code: ${code}`);
+}
+
+function copyEmployeeInviteLink() {
+  const url = $('#csInviteUrl')?.value;
+  if (!url) return;
+  navigator.clipboard?.writeText(url);
+  toast('Employee/HR invite link copied! Share this link to let teammates join your company.');
+}
+
+async function saveCompanySettings(e) {
+  e.preventDefault();
+  const btn = $('#csSaveBtn');
+  const alertEl = $('#csAlert');
+  btn.disabled = true;
+  btn.textContent = 'Saving...';
+  if (alertEl) { alertEl.textContent = ''; alertEl.className = 'formalert'; }
+
+  try {
+    const res = await api('/api/auth/company-info', {
+      method: 'PUT',
+      body: JSON.stringify({
+        name: $('#csName').value.trim(),
+        industry: $('#csIndustry').value.trim()
+      })
+    });
+    await syncWorkspaceBanner();
+    if (!selectedId) renderOverview();
+    toast(res.message || 'Company settings updated!');
+    closeCompanySettings();
+  } catch (err) {
+    if (alertEl) { alertEl.textContent = err.message; alertEl.className = 'formalert err'; }
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Save Company Settings';
+  }
+}
+
 /* ---------- init ---------- */
 async function syncWorkspaceBanner() {
   try {
     const info = await api('/api/auth/company-info');
     if (info && info.company) {
+      currentCompanyData = info.company;
       const cur = JSON.parse(localStorage.getItem('current_user') || '{}');
       cur.company_id = info.company.id;
       cur.company_name = info.company.name;
@@ -2521,6 +2679,9 @@ async function syncWorkspaceBanner() {
       if (crumb) crumb.textContent = `${info.company.name} (${info.company.company_code})`;
       if (cur.role === 'super_admin' && $('#navSaasAdmin')) {
         $('#navSaasAdmin').style.display = 'grid';
+      }
+      if (['admin', 'super_admin'].includes(cur.role) && $('#navCompanySettings')) {
+        $('#navCompanySettings').style.display = 'grid';
       }
     }
   } catch (_) {}

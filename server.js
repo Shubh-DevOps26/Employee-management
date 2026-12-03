@@ -36,12 +36,17 @@ app.use('/api/payroll', payrollRoutes);
 app.use('/api/engage', engageRoutes);
 app.use('/api/saas', saasRoutes);
 
-// Auth Pages
+// Auth Pages (Dedicated Sign In & Company Registration Views)
 app.get('/login', (req, res) => {
-  if (req.user) {
+  const forceAuthForm = req.query.mode === 'register' || !!req.query.company || req.query.switch === '1';
+  if (req.user && !forceAuthForm) {
     if (req.user.role === 'super_admin') return res.redirect('/saas-admin');
     return res.redirect(req.user.role === 'employee' ? '/portal' : '/dashboard');
   }
+  res.sendFile(path.join(__dirname, 'views', 'login.html'));
+});
+
+app.get('/register', (req, res) => {
   res.sendFile(path.join(__dirname, 'views', 'login.html'));
 });
 
@@ -65,12 +70,9 @@ app.get('/engage', requirePageAuth(['employee', 'admin', 'hr', 'super_admin']), 
   res.sendFile(path.join(__dirname, 'views', 'engage.html'));
 });
 
-// Admin / HR Management Pages
-app.get('/', (req, res) => {
-  if (!req.user) return res.redirect('/login');
-  if (req.user.role === 'super_admin') return res.redirect('/saas-admin');
-  res.redirect(req.user.role === 'employee' ? '/portal' : '/dashboard');
-});
+// Public Landing Page (Default Entry Route)
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'views', 'landing.html')));
+app.get('/home', (req, res) => res.sendFile(path.join(__dirname, 'views', 'landing.html')));
 
 app.get('/dashboard', requirePageAuth(['admin', 'hr', 'super_admin']), (req, res) => res.sendFile(path.join(__dirname, 'views', 'dashboard.html')));
 app.get('/attendance', requirePageAuth(['admin', 'hr', 'super_admin']), (req, res) => res.sendFile(path.join(__dirname, 'views', 'attendance.html')));

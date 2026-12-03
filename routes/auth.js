@@ -358,12 +358,90 @@ router.get('/me', (req, res) => {
   res.json({ user: req.user });
 });
 
+// GET /api/auth/company-lookup (Public safe preview so new Employees/HR know which company they are joining)
+router.get('/company-lookup', async (req, res) => {
+  try {
+    const code = String(req.query.code || '').trim().toUpperCase();
+    const email = String(req.query.email || '').trim().toLowerCase();
+    const pool = getPool();
+
+    if (email && !code) {
+      const [userRows] = await pool.query(
+        `SELECT u.role, c.id, c.company_code, c.name, c.industry, c.status
+         FROM users u
+         JOIN companies c ON u.company_id = c.id
+         WHERE LOWER(u.email) = ? AND u.role != 'super_admin'
+         LIMIT 1`,
+        [email]
+      );
+      if (userRows.length) {
+        const r = userRows[0];
+        return res.json({
+          found: true,
+          source: 'account',
+          company: {
+            id: r.id,
+            company_code: r.company_code,
+            name: r.name,
+            industry: r.industry,
+            status: r.status
+          }
+        });
+      }
+    }
+
+    if (code) {
+      const [[comp]] = await pool.query(
+        'SELECT id, company_code, name, industry, status FROM companies WHERE UPPER(company_code) = ? LIMIT 1',
+        [code]
+      );
+      if (!comp) {
+        return res.json({
+          found: false,
+          source: 'code',
+          message: `No company workspace found for code "${code}".`
+        });
+      }
+      return res.json({ found: true, source: 'code', company: comp });
+    }
+
+    const [[defComp]] = await pool.query(
+      'SELECT id, company_code, name, industry, status FROM companies WHERE id = 1 LIMIT 1'
+    );
+    res.json({
+      found: !!defComp,
+      source: 'default',
+      company: defComp || { id: 1, company_code: 'COMP01', name: 'Default Organization', industry: 'Technology', status: 'Active' }
+    });
+  } catch (err) {
+    console.error('Company lookup error:', err);
+    res.status(500).json({ found: false, message: 'Could not look up company workspace.' });
+  }
+});
+
 // GET /api/auth/company-info
 router.get('/company-info', requireAuth(), async (req, res) => {
   try {
     const pool = getPool();
-    const [[comp]] = await pool.query('SELECT * FROM companies WHERE id = ?', [req.user.company_id]);
-    res.json({ company: comp || null });
+    const cid = req.user.company_id || 1;
+    const [[comp]] = await pool.query('SELECT * FROM companies WHERE id = ?', [cid]);
+    const [[empRow]] = await pool.query('SELECT COUNT(*) AS cnt FROM employees WHERE company_id = ?', [cid]);
+    const [[userRow]] = await pool.query(
+      `SELECT COUNT(*) AS total_users,
+              COALESCE(SUM(CASE WHEN role = 'hr' THEN 1 ELSE 0 END), 0) AS hr_count,
+              COALESCE(SUM(CASE WHEN role = 'admin' THEN 1 ELSE 0 END), 0) AS admin_count
+       FROM users WHERE company_id = ?`,
+      [cid]
+    );
+    res.json({
+      company: comp || null,
+      stats: {
+        employee_count: Number(empRow?.cnt || 0),
+        user_count: Number(userRow?.total_users || 0),
+        hr_count: Number(userRow?.hr_count || 0),
+        admin_count: Number(userRow?.admin_count || 0)
+      }
+    });
   } catch (err) {
     res.status(500).json({ message: 'Could not load company profile.' });
   }
@@ -373,13 +451,15 @@ router.get('/company-info', requireAuth(), async (req, res) => {
 router.put('/company-info', requireAuth(['admin', 'super_admin']), async (req, res) => {
   try {
     const { name = '', industry = '' } = req.body;
-    if (name.trim().length < 2) return res.status(400).json({ message: 'Company name is required.' });
+    if (name.trim().length < 2) return res.status(400).json({ message: 'Company name must be at least 2 characters.' });
     const pool = getPool();
+    const cid = req.user.company_id || 1;
     await pool.query(
       'UPDATE companies SET name = ?, industry = ? WHERE id = ?',
-      [name.trim(), industry.trim() || 'Technology', req.user.company_id]
+      [name.trim(), industry.trim() || 'Technology', cid]
     );
-    res.json({ message: 'Company profile updated.' });
+    const [[updated]] = await pool.query('SELECT * FROM companies WHERE id = ?', [cid]);
+    res.json({ message: 'Company settings updated successfully.', company: updated || null });
   } catch (err) {
     res.status(500).json({ message: 'Could not update company profile.' });
   }
@@ -501,6 +581,48 @@ router.get('/demo-accounts', async (req, res) => {
       hr: { email: 'hr@company.com', pass: 'Hr@123' },
       employees: []
     });
+  }
+});
+
+// POST /api/auth/request-demo (Landing page Demo / Contact Us lead form)
+router.post('/request-demo', async (req, res) => {
+  try {
+    const {
+      full_name = '',
+      email = '',
+      phone = '',
+      company_name = '',
+      team_size = '1-25',
+      message = ''
+    } = req.body;
+
+    if (!String(full_name).trim() || String(full_name).trim().length < 2) {
+      return res.status(400).json({ message: 'Please enter your full name.' });
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim())) {
+      return res.status(400).json({ message: 'Please enter a valid work email address.' });
+    }
+
+    const pool = getPool();
+    await pool.query(
+      `INSERT INTO demo_requests (full_name, email, phone, company_name, team_size, message)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        String(full_name).trim(),
+        String(email).trim().toLowerCase(),
+        String(phone || '').trim() || null,
+        String(company_name || '').trim() || null,
+        String(team_size || '1-25').trim(),
+        String(message || '').trim() || null
+      ]
+    );
+
+    res.status(201).json({
+      message: `Thank you, ${String(full_name).trim()}! Your free demo request has been received. You can also create a free instant workspace right now.`
+    });
+  } catch (err) {
+    console.error('Demo request error:', err);
+    res.status(500).json({ message: 'Could not submit demo request. Please try again.' });
   }
 });
 

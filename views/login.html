@@ -3,420 +3,509 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Workplace Login</title>
-<link rel="stylesheet" href="/css/style.css" />
+<title>WorkPulse SaaS — Sign In &amp; Company Registration</title>
 <style>
 :root{
-  --bg:#f3f4f7; --panel:#ffffff; --soft:#f6f7f9; --text:#111827; --muted:#6b7280; --line:#eceef2;
-  --primary:#1f5fd6; --primary-soft:#e8f0fe; --accent:#f58a5b; --accent-soft:#fff1ea;
-  --green:#16a34a; --green-soft:#eafaf0; --red:#dc2626; --red-soft:#fef2f2;
-  --shadow:0 1px 3px rgba(0,0,0,.06),0 12px 28px rgba(0,0,0,.08);
+  --bg:linear-gradient(135deg,#e8f0fe 0%,#f4f8ff 55%,#eaf1fc 100%);
+  --panel:#ffffff;
+  --soft:#f4f7fb;
+  --text:#0f172a;
+  --muted:#64748b;
+  --line:#e2e8f0;
+  --primary:#1890ff;
+  --primary-dark:#0284c7;
+  --primary-soft:#e0f2fe;
+  --green:#16a34a;
+  --green-soft:#dcfce7;
+  --amber:#d97706;
+  --amber-soft:#fef3c7;
+  --red:#dc2626;
+  --red-soft:#fee2e2;
+  --shadow:0 20px 55px rgba(15,23,42,.10);
 }
 [data-theme="dark"]{
-  --bg:#0d1117; --panel:#161b22; --soft:#1c2330; --text:#e6edf3; --muted:#8b98a9; --line:#262e3b;
-  --primary:#4c8dff; --primary-soft:#172640; --accent:#ff9d73; --accent-soft:#3a2418;
-  --green:#3fb950; --green-soft:#12301c; --red:#f85149; --red-soft:#3b1618;
-  --shadow:0 1px 2px rgba(0,0,0,.4),0 12px 32px rgba(0,0,0,.35);
+  --bg:linear-gradient(135deg,#090d14 0%,#0d1117 60%,#111827 100%);
+  --panel:#161b22;
+  --soft:#1e2530;
+  --text:#f0f6fc;
+  --muted:#8b949e;
+  --line:#30363d;
+  --primary:#3b82f6;
+  --primary-dark:#2563eb;
+  --primary-soft:rgba(59,130,246,.16);
+  --green:#22c55e;
+  --green-soft:rgba(34,197,94,.16);
+  --amber:#f59e0b;
+  --amber-soft:rgba(245,158,11,.16);
+  --red:#ef4444;
+  --red-soft:rgba(239,68,68,.16);
+  --shadow:0 24px 60px rgba(0,0,0,.5);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 body{
-  font-family:'Segoe UI',Inter,Roboto,Arial,sans-serif;
+  font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
   background:var(--bg);
   color:var(--text);
   min-height:100vh;
   display:flex;
+  flex-direction:column;
   align-items:center;
   justify-content:center;
   padding:20px;
-  position:relative;
 }
-.theme-toggle{
-  position:absolute;
-  top:20px;
-  right:20px;
-  background:var(--panel);
-  border:1px solid var(--line);
-  color:var(--muted);
-  width:40px;
-  height:40px;
-  border-radius:10px;
-  display:grid;
-  place-items:center;
-  cursor:pointer;
-  transition:.15s;
-}
-.theme-toggle:hover{color:var(--text);background:var(--soft)}
 
-.login-card{
+/* Floating Top Action Strip */
+.top-utility{
+  width:100%;max-width:1020px;
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:14px;gap:12px;
+}
+.util-btn{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:8px 14px;border-radius:10px;
+  border:1px solid var(--line);background:var(--panel);color:var(--text);
+  font-size:13px;font-weight:600;text-decoration:none;cursor:pointer;
+  box-shadow:0 4px 12px rgba(15,23,42,.05);font-family:inherit;transition:.16s;
+}
+.util-btn:hover{border-color:var(--primary);color:var(--primary)}
+
+/* Main Split SaaS Auth Shell */
+.auth-shell{
+  width:100%;max-width:1020px;
   background:var(--panel);
   border:1px solid var(--line);
-  border-radius:20px;
+  border-radius:22px;
   box-shadow:var(--shadow);
-  width:100%;
-  max-width:440px;
-  padding:36px 32px;
-  animation:pop .25s ease-out;
-}
-@keyframes pop{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:none}}
-
-.brand{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  text-align:center;
-  margin-bottom:28px;
-}
-.brand-logo{
-  width:52px;
-  height:52px;
-  border-radius:14px;
-  background:linear-gradient(135deg,var(--primary),#60a5fa);
-  color:#fff;
   display:grid;
-  place-items:center;
-  font-size:24px;
-  font-weight:800;
-  box-shadow:0 8px 16px rgba(31,95,214,.25);
+  grid-template-columns:.95fr 1.05fr;
+  overflow:hidden;
+  animation:fadeSlide .45s cubic-bezier(.16,1,.3,1) both;
+}
+@keyframes fadeSlide{
+  from{opacity:0;transform:translateY(14px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* Left Brand Showcase Panel */
+.showcase{
+  background:linear-gradient(155deg,#0f172a 0%,#1e3a8a 52%,#0284c7 100%);
+  color:#fff;
+  padding:38px 34px;
+  display:flex;flex-direction:column;justify-content:space-between;
+  position:relative;overflow:hidden;
+}
+.showcase::before{
+  content:'';position:absolute;width:300px;height:300px;border-radius:50%;
+  background:radial-gradient(circle,rgba(56,189,248,.28),transparent 70%);
+  top:-90px;right:-80px;pointer-events:none;
+}
+.showcase::after{
+  content:'';position:absolute;width:240px;height:240px;border-radius:50%;
+  background:radial-gradient(circle,rgba(52,211,153,.22),transparent 70%);
+  bottom:-70px;left:-60px;pointer-events:none;
+}
+.sc-brand{display:flex;align-items:center;gap:12px;position:relative;z-index:2}
+.sc-logo-wrap{
+  width:46px;height:46px;border-radius:12px;
+  background:rgba(255,255,255,.94);
+  display:grid;place-items:center;padding:6px;
+  box-shadow:0 8px 20px rgba(0,0,0,.25);
+}
+.sc-logo-wrap img{width:100%;height:100%;object-fit:contain}
+.sc-wordmark{font-size:20px;font-weight:900;letter-spacing:.03em}
+.sc-wordmark span{color:#7dd3fc}
+
+.sc-middle{position:relative;z-index:2;margin:28px 0}
+.sc-pill{
+  display:inline-flex;align-items:center;gap:7px;
+  background:rgba(255,255,255,.14);backdrop-filter:blur(6px);
+  border:1px solid rgba(255,255,255,.22);
+  padding:5px 12px;border-radius:999px;font-size:11.5px;font-weight:700;
   margin-bottom:14px;
 }
-.brand h1{font-size:22px;font-weight:700;letter-spacing:-.02em}
-.brand p{color:var(--muted);font-size:13.5px;margin-top:4px}
+.sc-live-dot{width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 8px #4ade80}
+.sc-middle h2{font-size:27px;font-weight:800;line-height:1.25;letter-spacing:-.02em}
+.sc-middle p{font-size:14px;color:rgba(255,255,255,.82);margin-top:10px;line-height:1.55}
 
-.alert{
-  padding:11px 14px;
-  border-radius:10px;
-  font-size:13px;
-  font-weight:500;
-  margin-bottom:20px;
-  display:none;
+.sc-list{
+  list-style:none;margin-top:22px;display:flex;flex-direction:column;gap:11px;
 }
-.alert.error{display:block;background:var(--red-soft);color:var(--red);border:1px solid var(--red-soft)}
-.alert.success{display:block;background:var(--green-soft);color:var(--green);border:1px solid var(--green-soft)}
+.sc-list li{
+  display:flex;align-items:flex-start;gap:10px;
+  font-size:13.5px;color:rgba(255,255,255,.92);
+}
+.sc-check{
+  width:20px;height:20px;border-radius:6px;
+  background:rgba(56,189,248,.28);color:#7dd3fc;
+  display:grid;place-items:center;font-size:11px;font-weight:800;flex-shrink:0;margin-top:1px;
+}
 
-.form-group{margin-bottom:18px}
-.form-group label{
-  display:block;
-  font-size:13px;
-  font-weight:600;
-  margin-bottom:6px;
-  color:var(--text);
+.sc-footer-card{
+  position:relative;z-index:2;
+  background:rgba(15,23,42,.38);backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:14px;padding:14px 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
 }
-.input-wrap{position:relative}
-.input-wrap input{
-  width:100%;
-  padding:12px 14px;
-  border:1px solid var(--line);
-  background:var(--panel);
-  color:var(--text);
-  border-radius:10px;
-  font-size:14px;
-  font-family:inherit;
-  transition:.15s;
-}
-.input-wrap input:focus{
-  outline:none;
-  border-color:var(--primary);
-  box-shadow:0 0 0 3px var(--primary-soft);
-}
-.pwd-toggle{
-  position:absolute;
-  right:12px;
-  top:50%;
-  transform:translateY(-50%);
-  background:none;
-  border:none;
-  color:var(--muted);
-  font-size:16px;
-  cursor:pointer;
-  padding:4px;
-}
-.pwd-toggle:hover{color:var(--text)}
+.sc-stat strong{display:block;font-size:15px;font-weight:800}
+.sc-stat small{font-size:11px;color:rgba(255,255,255,.72)}
 
-.btn-submit{
-  width:100%;
-  padding:12px;
-  background:var(--primary);
-  color:#fff;
-  border:none;
-  border-radius:10px;
-  font-size:14.5px;
-  font-weight:600;
-  cursor:pointer;
-  transition:.15s;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:8px;
-  margin-top:10px;
+/* Right Interactive Auth Panel */
+.auth-panel{
+  padding:34px 36px;
+  display:flex;flex-direction:column;justify-content:center;
 }
-.btn-submit:hover{filter:brightness(1.08)}
-.btn-submit:disabled{opacity:.6;cursor:not-allowed}
+.mobile-brand{
+  display:none;align-items:center;justify-content:center;gap:10px;margin-bottom:16px;
+}
+.mobile-brand img{width:34px;height:34px;object-fit:contain}
+.mobile-brand span{font-size:19px;font-weight:900;letter-spacing:.03em}
+.mobile-brand span b{color:var(--primary)}
 
-/* Role Selector Segmented Tabs */
-.role-selector-wrap{margin-bottom:20px}
-.role-label{
-  display:block;
-  font-size:12px;
-  font-weight:700;
-  text-transform:uppercase;
-  letter-spacing:.04em;
-  color:var(--muted);
-  margin-bottom:8px;
-}
-.role-pills{
-  display:grid;
-  grid-template-columns:repeat(3, 1fr);
-  gap:6px;
-  background:var(--soft);
-  padding:5px;
-  border-radius:12px;
-  border:1px solid var(--line);
-}
-.role-pill{
-  background:transparent;
-  border:1px solid transparent;
-  color:var(--muted);
-  padding:9px 6px;
-  border-radius:8px;
-  font-size:13px;
-  font-weight:600;
-  cursor:pointer;
-  transition:all .16s ease;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:6px;
-  font-family:inherit;
-  outline:none;
-}
-.role-pill:hover{
-  color:var(--text);
-  background:rgba(0,0,0,.03);
-}
-[data-theme="dark"] .role-pill:hover{
-  background:rgba(255,255,255,.05);
-}
-.role-pill.active{
-  background:var(--panel);
-  color:var(--primary);
-  border-color:var(--line);
-  box-shadow:0 2px 8px rgba(0,0,0,.07);
-}
-[data-theme="dark"] .role-pill.active{
-  background:#21262d;
-  color:var(--primary);
-  border-color:#30363d;
-  box-shadow:0 2px 8px rgba(0,0,0,.35);
-}
-.role-pill .role-icon{font-size:14px}
+.panel-head{margin-bottom:18px}
+.panel-head h1{font-size:23px;font-weight:800;letter-spacing:-.02em}
+.panel-head p{font-size:13.5px;color:var(--muted);margin-top:4px}
 
-/* Auth Mode Switcher (Sign In vs Register Company) */
+/* Auth Mode Tabs */
 .auth-tabs{
-  display:grid;
-  grid-template-columns:1fr 1fr;
-  gap:6px;
-  background:var(--soft);
-  padding:4px;
-  border-radius:12px;
-  border:1px solid var(--line);
-  margin-bottom:20px;
+  display:grid;grid-template-columns:1fr 1fr;gap:6px;
+  background:var(--soft);padding:4px;border-radius:12px;border:1px solid var(--line);
+  margin-bottom:18px;
 }
 .auth-tab{
-  background:transparent;
-  border:1px solid transparent;
-  color:var(--muted);
-  padding:9px 10px;
-  border-radius:9px;
-  font-size:13px;
-  font-weight:700;
-  cursor:pointer;
-  transition:all .16s ease;
-  font-family:inherit;
+  background:transparent;border:1px solid transparent;color:var(--muted);
+  padding:10px 12px;border-radius:9px;font-size:13px;font-weight:700;
+  cursor:pointer;transition:.16s;font-family:inherit;
 }
 .auth-tab.active{
-  background:var(--panel);
-  color:var(--text);
-  border-color:var(--line);
-  box-shadow:0 2px 8px rgba(0,0,0,.07);
-}
-[data-theme="dark"] .auth-tab.active{
-  background:#21262d;
-  border-color:#30363d;
-  box-shadow:0 2px 8px rgba(0,0,0,.35);
-}
-.form-row-2{
-  display:grid;
-  grid-template-columns:1.35fr 1fr;
-  gap:10px;
-}
-.hint-text{
-  font-size:11.5px;
-  color:var(--muted);
-  margin-top:5px;
-  line-height:1.4;
+  background:var(--panel);color:var(--text);border-color:var(--line);
+  box-shadow:0 2px 8px rgba(15,23,42,.08);
 }
 
-/* Mobile Responsive */
-@media(max-width:480px){
-  body{padding:14px}
-  .login-card{padding:24px 18px;border-radius:16px}
-  .brand-logo{width:44px;height:44px;font-size:20px;margin-bottom:10px}
-  .brand h1{font-size:20px}
-  .brand p{font-size:12.5px}
-  .role-pills{padding:4px}
-  .role-pill{padding:8px 4px;font-size:12px;gap:4px}
+.alert{
+  padding:11px 14px;border-radius:10px;font-size:13px;font-weight:600;
+  margin-bottom:16px;display:none;line-height:1.45;
+}
+.alert.error{display:block;background:var(--red-soft);color:var(--red);border:1px solid rgba(220,38,38,.25)}
+.alert.success{display:block;background:var(--green-soft);color:var(--green);border:1px solid rgba(22,163,74,.25)}
+
+/* Role Pills */
+.role-label{
+  display:block;font-size:11.5px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.05em;color:var(--muted);margin-bottom:7px;
+}
+.role-pills{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
+  background:var(--soft);padding:4px;border-radius:12px;border:1px solid var(--line);
+  margin-bottom:16px;
+}
+.role-pill{
+  background:transparent;border:1px solid transparent;color:var(--muted);
+  padding:9px 6px;border-radius:8px;font-size:13px;font-weight:600;
+  cursor:pointer;transition:.15s;display:flex;align-items:center;justify-content:center;gap:6px;
+  font-family:inherit;
+}
+.role-pill.active{
+  background:var(--panel);color:var(--primary);border-color:var(--line);
+  box-shadow:0 2px 8px rgba(15,23,42,.07);
+}
+
+/* Company Preview Chip */
+.ws-preview{
+  margin-bottom:15px;padding:10px 13px;border-radius:11px;
+  border:1px solid var(--line);background:var(--soft);
+  font-size:12px;display:flex;align-items:center;gap:10px;transition:.15s;
+}
+
+/* Form Elements */
+.fg{margin-bottom:14px}
+.fg label{display:block;font-size:12.5px;font-weight:600;margin-bottom:5px;color:var(--text)}
+.input-wrap{position:relative}
+.input-wrap input, .input-wrap select{
+  width:100%;padding:11px 13px;
+  border:1px solid var(--line);background:var(--panel);color:var(--text);
+  border-radius:10px;font-size:14px;font-family:inherit;transition:.15s;
+  min-height:44px;
+}
+.input-wrap input:focus, .input-wrap select:focus{
+  outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft);
+}
+.pwd-toggle{
+  position:absolute;right:10px;top:50%;transform:translateY(-50%);
+  background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer;padding:4px;
+}
+.form-row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+.pwd-meter{height:4px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}
+.pwd-meter-fill{height:100%;width:0%;transition:width .25s ease, background .25s ease;border-radius:4px}
+.hint-text{font-size:11.5px;color:var(--muted);margin-top:5px;line-height:1.4}
+
+.btn-submit{
+  width:100%;padding:12px 18px;min-height:46px;
+  background:linear-gradient(135deg,var(--primary),var(--primary-dark));
+  color:#fff;border:none;border-radius:10px;
+  font-size:14.5px;font-weight:700;cursor:pointer;
+  box-shadow:0 8px 20px rgba(24,144,255,.26);
+  transition:.16s;display:flex;align-items:center;justify-content:center;gap:8px;
+  margin-top:8px;font-family:inherit;
+}
+.btn-submit:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.btn-submit:disabled{opacity:.65;cursor:not-allowed;transform:none}
+
+.switch-foot{
+  text-align:center;font-size:12.5px;color:var(--muted);margin-top:16px;
+}
+.switch-foot a{color:var(--primary);font-weight:700;text-decoration:none}
+.switch-foot a:hover{text-decoration:underline}
+
+/* Forgot Password Modal */
+.modal-overlay{
+  display:none;position:fixed;inset:0;background:rgba(15,23,42,.55);
+  backdrop-filter:blur(4px);z-index:100;align-items:center;justify-content:center;padding:16px;
+}
+.modal-card{
+  background:var(--panel);border:1px solid var(--line);border-radius:16px;
+  max-width:400px;width:100%;padding:26px;box-shadow:var(--shadow);position:relative;
+}
+
+/* ==================== RESPONSIVE ==================== */
+@media(max-width:920px){
+  .auth-shell{grid-template-columns:1fr;max-width:490px}
+  .showcase{display:none}
+  .mobile-brand{display:flex}
+  .top-utility{max-width:490px}
+}
+@media(max-width:520px){
+  body{padding:14px 12px}
+  .top-utility{margin-bottom:10px}
+  .auth-panel{padding:24px 18px}
+  .panel-head h1{font-size:20px}
   .form-row-2{grid-template-columns:1fr;gap:0}
-  .theme-toggle{top:12px;right:12px;width:36px;height:36px}
+  .role-pill{font-size:12px;padding:8px 4px;gap:4px}
 }
 </style>
 </head>
 <body>
 
-<button class="theme-toggle" id="themeBtn" title="Toggle Theme" aria-label="Toggle Theme">🌓</button>
+<div class="top-utility">
+  <a class="util-btn" href="/home">← Back to Home</a>
+  <button class="util-btn" id="themeBtn" title="Toggle Theme" aria-label="Toggle Theme">🌓 Theme</button>
+</div>
 
-<div class="login-card" style="max-width:440px">
-  <div class="brand">
-    <div class="brand-logo">E</div>
-    <h1 id="brandTitle">Workplace SaaS</h1>
-    <p id="brandSubtitle">Sign in to your company workspace or create a new one</p>
-  </div>
+<div class="auth-shell">
+  <!-- LEFT SAAS SHOWCASE PANEL -->
+  <aside class="showcase">
+    <div class="sc-brand">
+      <div class="sc-logo-wrap">
+        <img src="/images/workpulse-logo.png" alt="WorkPulse Logo" />
+      </div>
+      <div class="sc-wordmark">WORK<span>PULSE</span></div>
+    </div>
 
-  <!-- Sign In vs Register Company Switcher -->
-  <div class="auth-tabs" role="tablist" aria-label="Authentication Mode">
-    <button type="button" class="auth-tab active" id="tabSignIn" onclick="switchAuthMode('signin')">Sign In</button>
-    <button type="button" class="auth-tab" id="tabRegister" onclick="switchAuthMode('register')">+ Register Company</button>
-  </div>
+    <div class="sc-middle">
+      <div class="sc-pill"><span class="sc-live-dot"></span><span id="scBadgeText">Multi-Company HRMS SaaS</span></div>
+      <h2 id="scHeading">Manage Every Department From One Isolated Cloud</h2>
+      <p id="scSub">Sign in as Admin, HR, or Employee — your company's directory, payroll, leaves, and real-time chat stay strictly isolated.</p>
+      <ul class="sc-list" id="scHighlights">
+        <li><span class="sc-check">✓</span><span>Role-based access for Admin, HR Manager &amp; Employees</span></li>
+        <li><span class="sc-check">✓</span><span>Live Clock Attendance, Leave Approvals &amp; PDF Payslips</span></li>
+        <li><span class="sc-check">✓</span><span>Real-Time SSE Team Chat, Kudos Badges &amp; Meeting Syncs</span></li>
+      </ul>
+    </div>
 
-  <div id="alertBox" class="alert"></div>
+    <div class="sc-footer-card">
+      <div class="sc-stat">
+        <strong>100% Isolated</strong>
+        <small>Per-Company Tenant Data</small>
+      </div>
+      <div class="sc-stat" style="text-align:right">
+        <strong>Instant Setup</strong>
+        <small>Code &amp; Invite Link Ready</small>
+      </div>
+    </div>
+  </aside>
 
-  <!-- PANEL 1: SIGN IN -->
-  <div id="signInPanel">
-    <!-- Role Selector (Admin, HR, Employee) -->
-    <div class="role-selector-wrap">
+  <!-- RIGHT AUTH PANEL -->
+  <main class="auth-panel">
+    <div class="mobile-brand">
+      <img src="/images/workpulse-logo.png" alt="WorkPulse" />
+      <span>WORK<b>PULSE</b></span>
+    </div>
+
+    <div class="panel-head">
+      <h1 id="brandTitle">Sign In to Your Workspace</h1>
+      <p id="brandSubtitle">Access your company dashboard, payroll &amp; team hub</p>
+    </div>
+
+    <div id="alertBox" class="alert"></div>
+
+    <!-- ==================== PANEL 1: SIGN IN ==================== -->
+    <div id="signInPanel">
       <span class="role-label">Select Your Role</span>
       <div class="role-pills" role="radiogroup" aria-label="Select Role">
-        <button type="button" class="role-pill" data-role="admin" id="roleBtnAdmin" onclick="selectRole('admin')">
-          <span class="role-icon">🛡️</span>
-          <span>Admin</span>
-        </button>
-        <button type="button" class="role-pill" data-role="hr" id="roleBtnHr" onclick="selectRole('hr')">
-          <span class="role-icon">👔</span>
-          <span>HR</span>
-        </button>
-        <button type="button" class="role-pill active" data-role="employee" id="roleBtnEmployee" onclick="selectRole('employee')">
-          <span class="role-icon">👤</span>
-          <span>Employee</span>
-        </button>
+        <button type="button" class="role-pill" id="roleBtnAdmin" onclick="selectRole('admin')">🛡️ Admin</button>
+        <button type="button" class="role-pill" id="roleBtnHr" onclick="selectRole('hr')">👔 HR</button>
+        <button type="button" class="role-pill active" id="roleBtnEmployee" onclick="selectRole('employee')">👤 Employee</button>
       </div>
       <input type="hidden" id="selectedRole" value="employee" />
+
+      <form id="loginForm" novalidate>
+        <input type="hidden" id="loginCompanyCode" value="" />
+
+        <div id="companyPreviewBox" class="ws-preview">
+          <span id="cpIcon" style="font-size:17px">🏢</span>
+          <div style="min-width:0;flex:1">
+            <div id="cpTitle" style="font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Workspace: Default Organization</div>
+            <div id="cpSub" style="font-size:11px;color:var(--muted)">New accounts sign into this company workspace automatically.</div>
+          </div>
+        </div>
+
+        <div class="fg">
+          <label for="emailOrUsername">Work Email or Employee ID *</label>
+          <div class="input-wrap">
+            <input type="text" id="emailOrUsername" placeholder="e.g. devaghanekar@gmail.com" required autocomplete="email" />
+          </div>
+        </div>
+
+        <div class="fg">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">
+            <label for="password" style="margin-bottom:0">Password *</label>
+            <a href="javascript:void(0)" onclick="openForgotPwd()" style="font-size:12px;color:var(--primary);text-decoration:none;font-weight:600">Forgot password?</a>
+          </div>
+          <div class="input-wrap">
+            <input type="password" id="password" placeholder="Enter your password" required autocomplete="current-password" />
+            <button type="button" class="pwd-toggle" id="pwdToggle" title="Show/Hide Password">👁️</button>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-submit" id="submitBtn">
+          <span>Sign In to Workspace →</span>
+        </button>
+      </form>
+
+      <div class="switch-foot">
+        Setting up a new organization? <a href="/register">Create Company Workspace →</a>
+      </div>
     </div>
 
-    <form id="loginForm" novalidate>
-      <div class="form-group">
-        <label for="loginCompanyCode">Company Workspace Code <span style="color:var(--muted);font-weight:500">(Optional)</span></label>
-        <div class="input-wrap">
-          <input type="text" id="loginCompanyCode" placeholder="e.g. COMP01 or ACME01 (leave blank if unsure)" style="text-transform:uppercase" autocomplete="organization" />
+    <!-- ==================== PANEL 2: REGISTER NEW COMPANY ==================== -->
+    <div id="registerPanel" style="display:none">
+      <form id="registerCompanyForm" novalidate>
+        <div class="ws-preview" id="regWorkspacePreview" style="background:var(--primary-soft);border-color:rgba(24,144,255,.28)">
+          <span style="font-size:18px">🚀</span>
+          <div style="min-width:0;flex:1">
+            <div id="regPrevTitle" style="font-weight:700;color:var(--primary)">New Isolated SaaS Workspace</div>
+            <div id="regPrevSub" style="font-size:11px;color:var(--muted)">Unique Company Code &amp; Employee Invite Link will be generated automatically.</div>
+          </div>
         </div>
-      </div>
 
-      <div class="form-group">
-        <label for="emailOrUsername" id="emailLabel">Email Address</label>
-        <div class="input-wrap">
-          <input type="text" id="emailOrUsername" placeholder="e.g. devaghanekar@gmail.com" required autocomplete="email" />
-        </div>
-      </div>
-
-      <div class="form-group">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
-          <label for="password" style="margin-bottom:0">Password</label>
-          <a href="javascript:void(0)" onclick="openForgotPwd()" style="font-size:12px;color:var(--primary);text-decoration:none;font-weight:600">Forgot password?</a>
-        </div>
-        <div class="input-wrap">
-          <input type="password" id="password" placeholder="Enter password" required autocomplete="current-password" />
-          <button type="button" class="pwd-toggle" id="pwdToggle" title="Show/Hide Password">👁️</button>
-        </div>
-      </div>
-
-      <button type="submit" class="btn-submit" id="submitBtn">
-        <span>Sign In</span>
-      </button>
-    </form>
-
-    <div style="text-align:center;font-size:11.5px;color:var(--muted);margin-top:16px">
-      Multi-Company Workspace: enter your Company Code if your email belongs to a specific tenant.
-    </div>
-  </div>
-
-  <!-- PANEL 2: REGISTER NEW COMPANY -->
-  <div id="registerPanel" style="display:none">
-    <form id="registerCompanyForm" novalidate>
-      <div class="form-row-2">
-        <div class="form-group">
-          <label for="regCompanyName">Company Name *</label>
+        <div class="fg">
+          <label for="regCompanyName">Company / Organization Name *</label>
           <div class="input-wrap">
             <input type="text" id="regCompanyName" placeholder="e.g. Acme Tech Pvt Ltd" required />
           </div>
         </div>
-        <div class="form-group">
-          <label for="regIndustry">Industry</label>
-          <div class="input-wrap">
-            <input type="text" id="regIndustry" placeholder="e.g. Technology" value="Technology" />
+
+        <div class="form-row-2">
+          <div class="fg">
+            <label for="regIndustry">Industry *</label>
+            <div class="input-wrap">
+              <select id="regIndustry">
+                <option value="Technology" selected>Technology &amp; IT</option>
+                <option value="Finance">Finance &amp; FinTech</option>
+                <option value="Healthcare">Healthcare</option>
+                <option value="Retail">Retail &amp; E-Commerce</option>
+                <option value="Manufacturing">Manufacturing</option>
+                <option value="Education">Education &amp; EdTech</option>
+                <option value="Consulting">Consulting &amp; Agency</option>
+                <option value="Real Estate">Real Estate</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+          <div class="fg">
+            <label for="regTeamSize">Team Size</label>
+            <div class="input-wrap">
+              <select id="regTeamSize">
+                <option value="1-25" selected>1 - 25 Employees</option>
+                <option value="26-100">26 - 100 Employees</option>
+                <option value="101-500">101 - 500 Employees</option>
+                <option value="500+">500+ Employees</option>
+              </select>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div class="form-group">
-        <label for="regAdminName">Admin Full Name *</label>
-        <div class="input-wrap">
-          <input type="text" id="regAdminName" placeholder="e.g. Rajesh Sharma" required />
+        <div class="form-row-2">
+          <div class="fg">
+            <label for="regAdminName">Admin Full Name *</label>
+            <div class="input-wrap">
+              <input type="text" id="regAdminName" placeholder="e.g. Rajesh Sharma" required />
+            </div>
+          </div>
+          <div class="fg">
+            <label for="regAdminEmail">Admin Work Email *</label>
+            <div class="input-wrap">
+              <input type="email" id="regAdminEmail" placeholder="rajesh@acmetech.com" required autocomplete="email" />
+            </div>
+          </div>
         </div>
-      </div>
 
-      <div class="form-group">
-        <label for="regAdminEmail">Admin Work Email *</label>
-        <div class="input-wrap">
-          <input type="email" id="regAdminEmail" placeholder="e.g. rajesh@acmetech.com" required autocomplete="email" />
+        <div class="form-row-2">
+          <div class="fg">
+            <label for="regPassword">Create Password *</label>
+            <div class="input-wrap">
+              <input type="password" id="regPassword" placeholder="Min 4 characters" required autocomplete="new-password" />
+              <button type="button" class="pwd-toggle" id="regPwdToggle" title="Show/Hide Password">👁️</button>
+            </div>
+            <div class="pwd-meter"><div class="pwd-meter-fill" id="pwdStrengthBar"></div></div>
+          </div>
+          <div class="fg">
+            <label for="regPasswordConfirm">Confirm Password *</label>
+            <div class="input-wrap">
+              <input type="password" id="regPasswordConfirm" placeholder="Re-enter password" required autocomplete="new-password" />
+            </div>
+          </div>
         </div>
-      </div>
 
-      <div class="form-group">
-        <label for="regPassword">Admin Password *</label>
-        <div class="input-wrap">
-          <input type="password" id="regPassword" placeholder="Minimum 4 characters" required autocomplete="new-password" />
-          <button type="button" class="pwd-toggle" id="regPwdToggle" title="Show/Hide Password">👁️</button>
+        <div class="hint-text" style="margin-bottom:10px">
+          You will be signed in immediately as <strong>Company Admin</strong> with full access to Settings, Employees &amp; Payroll.
         </div>
-        <div class="hint-text">Creates a dedicated isolated company workspace with you as Company Admin.</div>
-      </div>
 
-      <button type="submit" class="btn-submit" id="regSubmitBtn">
-        <span>Create Company Workspace</span>
-      </button>
-    </form>
-  </div>
+        <button type="submit" class="btn-submit" id="regSubmitBtn">
+          <span>Create Company Workspace →</span>
+        </button>
+      </form>
+
+      <div class="switch-foot">
+        Already have a company workspace? <a href="/login?switch=1">Sign In →</a>
+      </div>
+    </div>
+  </main>
 </div>
 
 <!-- Modal: Forgot Password -->
-<div class="modal-overlay" id="forgotPwdModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);z-index:100;align-items:center;justify-content:center;padding:16px">
-  <div class="login-card" style="max-width:390px;position:relative">
-    <button type="button" onclick="closeForgotPwd()" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:20px;color:var(--muted);cursor:pointer">&times;</button>
-    <div style="text-align:center;margin-bottom:18px">
+<div class="modal-overlay" id="forgotPwdModal">
+  <div class="modal-card">
+    <button type="button" onclick="closeForgotPwd()" style="position:absolute;top:14px;right:16px;background:none;border:none;font-size:22px;color:var(--muted);cursor:pointer">&times;</button>
+    <div style="text-align:center;margin-bottom:16px">
       <div style="width:46px;height:46px;border-radius:12px;background:var(--primary-soft);color:var(--primary);display:grid;place-items:center;font-size:22px;margin:0 auto 10px">🔑</div>
-      <h3 style="font-size:18px;font-weight:700">Forgot Password?</h3>
-      <p style="color:var(--muted);font-size:12.5px;margin-top:4px">Enter your registered email address to receive password reset instructions.</p>
+      <h3 style="font-size:18px;font-weight:800">Forgot Password?</h3>
+      <p style="color:var(--muted);font-size:12.5px;margin-top:4px">Enter your registered work email to receive reset instructions.</p>
     </div>
     <div id="forgotAlert" class="alert"></div>
     <form id="forgotForm" onsubmit="handleForgotSubmit(event)">
-      <div class="form-group">
-        <label for="forgotEmail">Email Address</label>
+      <div class="fg">
+        <label for="forgotEmail">Work Email Address</label>
         <div class="input-wrap">
           <input type="email" id="forgotEmail" placeholder="e.g. employee@company.com" required />
         </div>
       </div>
-      <button type="submit" class="btn-submit" id="btnForgotSubmit" style="margin-top:6px">
-        <span>Send Instructions</span>
+      <button type="submit" class="btn-submit" id="btnForgotSubmit">
+        <span>Send Reset Instructions</span>
       </button>
-      <div style="text-align:center;margin-top:14px">
-        <a href="javascript:void(0)" onclick="closeForgotPwd()" style="font-size:12.5px;color:var(--muted);text-decoration:none">Back to Login</a>
+      <div style="text-align:center;margin-top:12px">
+        <a href="javascript:void(0)" onclick="closeForgotPwd()" style="font-size:12.5px;color:var(--muted);text-decoration:none">Back to Sign In</a>
       </div>
     </form>
   </div>
@@ -427,13 +516,12 @@ body{
 const savedTheme = localStorage.getItem('edm_theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 document.documentElement.dataset.theme = savedTheme;
 document.getElementById('themeBtn').addEventListener('click', () => {
-  const current = document.documentElement.dataset.theme;
-  const next = current === 'dark' ? 'light' : 'dark';
+  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   document.documentElement.dataset.theme = next;
   localStorage.setItem('edm_theme', next);
 });
 
-// Show / Hide Password
+// Password Visibility Toggles
 const pwdInput = document.getElementById('password');
 const pwdToggle = document.getElementById('pwdToggle');
 pwdToggle.addEventListener('click', () => {
@@ -452,17 +540,69 @@ if (regPwdToggle) {
   });
 }
 
-// Auth Mode Switcher (Sign In vs Register Company)
+// Live Password Strength Meter on Registration
+if (regPwdInput) {
+  regPwdInput.addEventListener('input', () => {
+    const v = regPwdInput.value || '';
+    const bar = document.getElementById('pwdStrengthBar');
+    if (!bar) return;
+    let score = 0;
+    if (v.length >= 4) score += 25;
+    if (v.length >= 8) score += 25;
+    if (/[A-Z]/.test(v) && /[0-9]/.test(v)) score += 25;
+    if (/[^a-zA-Z0-9]/.test(v)) score += 25;
+    bar.style.width = score + '%';
+    bar.style.background = score >= 75 ? 'var(--green)' : (score >= 50 ? 'var(--primary)' : 'var(--amber)');
+  });
+}
+
+// Live Company Code Preview while typing Company Name in Registration
+const regCompNameEl = document.getElementById('regCompanyName');
+if (regCompNameEl) {
+  regCompNameEl.addEventListener('input', () => {
+    const raw = regCompNameEl.value.trim();
+    const prefix = (raw.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 4) || 'COMP');
+    const titleEl = document.getElementById('regPrevTitle');
+    const subEl = document.getElementById('regPrevSub');
+    if (raw.length >= 2) {
+      titleEl.textContent = `${raw} · Workspace Code ~ ${prefix}••`;
+      subEl.textContent = 'Company Workspace, Admin Portal & Invite Link ready right after signup.';
+    } else {
+      titleEl.textContent = 'New Isolated SaaS Workspace';
+      subEl.textContent = 'Unique Company Code & Employee Invite Link will be generated automatically.';
+    }
+  });
+}
+
+// Auth Mode Switcher (Standalone Sign In vs Standalone Register Company)
 function switchAuthMode(mode) {
   const isReg = mode === 'register';
-  document.getElementById('tabSignIn').classList.toggle('active', !isReg);
-  document.getElementById('tabRegister').classList.toggle('active', isReg);
   document.getElementById('signInPanel').style.display = isReg ? 'none' : 'block';
   document.getElementById('registerPanel').style.display = isReg ? 'block' : 'none';
-  document.getElementById('brandTitle').textContent = isReg ? 'Create Company Workspace' : 'Workplace SaaS';
+  document.title = isReg ? 'WorkPulse SaaS — Register Company' : 'WorkPulse SaaS — Sign In';
+
+  document.getElementById('brandTitle').textContent = isReg ? 'Register Your Company' : 'Sign In to Your Workspace';
   document.getElementById('brandSubtitle').textContent = isReg
-    ? 'Launch an isolated HR, Payroll & Team Hub tenant in seconds'
-    : 'Sign in to your company workspace or create a new one';
+    ? 'Create a dedicated company HRMS tenant in under 30 seconds'
+    : 'Access your company dashboard, payroll & team hub';
+
+  document.getElementById('scBadgeText').textContent = isReg ? 'Company SaaS Onboarding' : 'Multi-Company HRMS SaaS';
+  document.getElementById('scHeading').textContent = isReg
+    ? 'Launch Your Company Workspace Instantly'
+    : 'Manage Every Department From One Isolated Cloud';
+  document.getElementById('scSub').textContent = isReg
+    ? 'Onboard your Admin profile now — get a unique Company Code and verified Invite Link for your HR & Employees.'
+    : 'Sign in as Admin, HR, or Employee — your company directory, payroll, leaves, and real-time chat stay strictly isolated.';
+  document.getElementById('scHighlights').innerHTML = isReg ? `
+    <li><span class="sc-check">1</span><span>Register your company &amp; choose industry / team size</span></li>
+    <li><span class="sc-check">2</span><span>Auto-generate your unique Workspace Code &amp; Admin access</span></li>
+    <li><span class="sc-check">3</span><span>Invite HR &amp; Employees via 1-click verified onboarding link</span></li>
+  ` : `
+    <li><span class="sc-check">✓</span><span>Role-based access for Admin, HR Manager &amp; Employees</span></li>
+    <li><span class="sc-check">✓</span><span>Live Clock Attendance, Leave Approvals &amp; PDF Payslips</span></li>
+    <li><span class="sc-check">✓</span><span>Real-Time SSE Team Chat, Kudos Badges &amp; Meeting Syncs</span></li>
+  `;
+
   const alertBox = document.getElementById('alertBox');
   if (alertBox) alertBox.className = 'alert';
 }
@@ -481,13 +621,9 @@ function selectRole(role) {
 
   const emailInput = document.getElementById('emailOrUsername');
   if (emailInput) {
-    if (role === 'admin') {
-      emailInput.placeholder = 'e.g. admin@company.com or your email';
-    } else if (role === 'hr') {
-      emailInput.placeholder = 'e.g. hr@company.com or your email';
-    } else {
-      emailInput.placeholder = 'e.g. devaghanekar@gmail.com';
-    }
+    if (role === 'admin') emailInput.placeholder = 'e.g. admin@company.com or your email';
+    else if (role === 'hr') emailInput.placeholder = 'e.g. hr@company.com or your email';
+    else emailInput.placeholder = 'e.g. devaghanekar@gmail.com';
   }
 
   const alertBox = document.getElementById('alertBox');
@@ -506,14 +642,13 @@ function closeForgotPwd() {
 }
 async function handleForgotSubmit(e) {
   e.preventDefault();
-  const alert = document.getElementById('forgotAlert');
+  const alertEl = document.getElementById('forgotAlert');
   const btn = document.getElementById('btnForgotSubmit');
   const email = document.getElementById('forgotEmail').value.trim();
-
   if (!email) return;
   btn.disabled = true;
-  btn.innerHTML = 'Sending...';
-  alert.className = 'alert';
+  btn.innerHTML = '<span>Sending...</span>';
+  alertEl.className = 'alert';
 
   try {
     const res = await fetch('/api/auth/forgot-password', {
@@ -522,18 +657,93 @@ async function handleForgotSubmit(e) {
       body: JSON.stringify({ email })
     });
     const data = await res.json();
-    alert.textContent = data.message;
-    alert.className = 'alert success';
-  } catch (err) {
-    alert.textContent = 'Unable to send instructions. Please contact HR.';
-    alert.className = 'alert error';
+    alertEl.textContent = data.message;
+    alertEl.className = 'alert success';
+  } catch (_) {
+    alertEl.textContent = 'Unable to send instructions. Please contact HR.';
+    alertEl.className = 'alert error';
   } finally {
     btn.disabled = false;
-    btn.innerHTML = 'Send Instructions';
+    btn.innerHTML = '<span>Send Reset Instructions</span>';
   }
 }
 
-// Login Form Submit
+// Live Company Preview (via invite link ?company=CODE or registered work email)
+let lookupTimer = null;
+let lastLookupValid = true;
+const codeInputEl = document.getElementById('loginCompanyCode');
+const emailInputEl = document.getElementById('emailOrUsername');
+
+function escHtmlLocal(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+async function refreshCompanyPreview() {
+  const box = document.getElementById('companyPreviewBox');
+  const icon = document.getElementById('cpIcon');
+  const title = document.getElementById('cpTitle');
+  const sub = document.getElementById('cpSub');
+  if (!box) return;
+
+  const code = (codeInputEl?.value || '').trim().toUpperCase();
+  const email = (emailInputEl?.value || '').trim().toLowerCase();
+
+  try {
+    const qs = new URLSearchParams();
+    if (code) qs.set('code', code);
+    if (email && email.includes('@')) qs.set('email', email);
+    const res = await fetch(`/api/auth/company-lookup?${qs.toString()}`);
+    const data = await res.json();
+
+    if (!data.found) {
+      lastLookupValid = false;
+      box.style.background = 'var(--red-soft)';
+      box.style.borderColor = 'rgba(220,38,38,.35)';
+      icon.textContent = '⚠️';
+      title.innerHTML = `<span style="color:var(--red)">Invalid Invite Code "${escHtmlLocal(code)}"</span>`;
+      sub.textContent = 'Please ask your Company Admin for a valid onboarding link.';
+      return;
+    }
+
+    lastLookupValid = true;
+    const c = data.company;
+    if (data.source === 'code' || data.source === 'account') {
+      box.style.background = 'var(--green-soft)';
+      box.style.borderColor = 'rgba(22,163,74,.32)';
+      icon.textContent = '✅';
+      const actionVerb = data.source === 'account' ? 'Account Company' : 'Verified Company';
+      title.innerHTML = `<span style="color:var(--green)">${actionVerb}: ${escHtmlLocal(c.name)} (${escHtmlLocal(c.company_code)})</span>`;
+      sub.textContent = `Industry: ${c.industry || 'Technology'} · Data isolated inside ${c.name}.`;
+    } else {
+      box.style.background = 'var(--soft)';
+      box.style.borderColor = 'var(--line)';
+      icon.textContent = '🏢';
+      title.textContent = `Workspace: ${c.name} (${c.company_code})`;
+      sub.textContent = 'New accounts sign into this company workspace automatically.';
+    }
+  } catch (_) {}
+}
+
+function scheduleCompanyPreview() {
+  clearTimeout(lookupTimer);
+  lookupTimer = setTimeout(refreshCompanyPreview, 240);
+}
+
+if (emailInputEl) emailInputEl.addEventListener('input', scheduleCompanyPreview);
+
+// Pre-fill Invite Params (?company=CODE) or Register Route (/register or ?mode=register)
+(function initInviteParams() {
+  const params = new URLSearchParams(window.location.search);
+  const invitedCode = (params.get('company') || '').trim().toUpperCase();
+  if (invitedCode && codeInputEl) codeInputEl.value = invitedCode;
+  const isRegPage = window.location.pathname === '/register' || (params.get('mode') || '').toLowerCase() === 'register';
+  switchAuthMode(isRegPage ? 'register' : 'signin');
+  refreshCompanyPreview();
+})();
+
+// Sign In Submit
 const form = document.getElementById('loginForm');
 const alertBox = document.getElementById('alertBox');
 const submitBtn = document.getElementById('submitBtn');
@@ -542,6 +752,12 @@ form.addEventListener('submit', async (e) => {
   e.preventDefault();
   alertBox.className = 'alert';
   const companyCode = (document.getElementById('loginCompanyCode')?.value || '').trim().toUpperCase();
+  if (companyCode && !lastLookupValid) {
+    alertBox.textContent = `Invalid Company Invite Link ("${companyCode}"). Please ask your Admin for a valid link.`;
+    alertBox.className = 'alert error';
+    return;
+  }
+
   const emailOrUsername = document.getElementById('emailOrUsername').value.trim();
   const password = document.getElementById('password').value;
 
@@ -551,8 +767,6 @@ form.addEventListener('submit', async (e) => {
     document.getElementById('emailOrUsername').focus();
     return;
   }
-
-  // Validate that email looks like a valid email ("email email jaisa hona chahiye")
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const isEmpCode = /^[a-zA-Z0-9_\-\.]+$/.test(emailOrUsername) && !emailOrUsername.includes('@');
   if (!emailRegex.test(emailOrUsername) && !isEmpCode) {
@@ -561,7 +775,6 @@ form.addEventListener('submit', async (e) => {
     document.getElementById('emailOrUsername').focus();
     return;
   }
-
   if (!password) {
     alertBox.textContent = 'Please enter your password.';
     alertBox.className = 'alert error';
@@ -584,40 +797,26 @@ form.addEventListener('submit', async (e) => {
       })
     });
     const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'Login failed.');
 
-    if (!res.ok) {
-      throw new Error(data.message || 'Login failed.');
-    }
-
-    // Save token & user profile locally
     localStorage.setItem('auth_token', data.token);
     localStorage.setItem('current_user', JSON.stringify(data.user));
 
-    const roleMap = {
-      super_admin: 'Super Admin',
-      admin: 'Admin',
-      hr: 'HR',
-      employee: 'Employee'
-    };
-    const roleName = roleMap[data.user.role] || 'User';
+    const roleMap = { super_admin: 'Super Admin', admin: 'Admin', hr: 'HR', employee: 'Employee' };
     const wsLabel = data.user.company_name ? ` (${data.user.company_name})` : '';
-    alertBox.textContent = `Signed in as ${roleName}${wsLabel}! Redirecting...`;
+    alertBox.textContent = `Signed in as ${roleMap[data.user.role] || 'User'}${wsLabel}! Redirecting...`;
     alertBox.className = 'alert success';
 
     setTimeout(() => {
-      if (data.user.role === 'super_admin') {
-        window.location.href = '/saas-admin';
-      } else if (data.user.role === 'employee') {
-        window.location.href = '/portal';
-      } else {
-        window.location.href = '/dashboard';
-      }
+      if (data.user.role === 'super_admin') window.location.href = '/saas-admin';
+      else if (data.user.role === 'employee') window.location.href = '/portal';
+      else window.location.href = '/dashboard';
     }, 350);
   } catch (err) {
     alertBox.textContent = err.message;
     alertBox.className = 'alert error';
     submitBtn.disabled = false;
-    submitBtn.innerHTML = '<span>Sign In</span>';
+    submitBtn.innerHTML = '<span>Sign In to Workspace →</span>';
   }
 });
 
@@ -634,6 +833,7 @@ if (regForm) {
     const admin_name = document.getElementById('regAdminName').value.trim();
     const admin_email = document.getElementById('regAdminEmail').value.trim();
     const password = document.getElementById('regPassword').value;
+    const confirm = document.getElementById('regPasswordConfirm').value;
 
     if (!company_name || company_name.length < 2) {
       alertBox.textContent = 'Please enter your Company Name (min 2 characters).';
@@ -657,6 +857,12 @@ if (regForm) {
       alertBox.textContent = 'Password must be at least 4 characters.';
       alertBox.className = 'alert error';
       document.getElementById('regPassword').focus();
+      return;
+    }
+    if (password !== confirm) {
+      alertBox.textContent = 'Passwords do not match. Please re-enter carefully.';
+      alertBox.className = 'alert error';
+      document.getElementById('regPasswordConfirm').focus();
       return;
     }
 
@@ -684,18 +890,15 @@ if (regForm) {
       alertBox.textContent = `Workspace "${data.user.company_name}" (${data.user.company_code}) ready! Redirecting...`;
       alertBox.className = 'alert success';
 
-      setTimeout(() => {
-        window.location.href = '/dashboard';
-      }, 450);
+      setTimeout(() => { window.location.href = '/dashboard'; }, 450);
     } catch (err) {
       alertBox.textContent = err.message;
       alertBox.className = 'alert error';
       regSubmitBtn.disabled = false;
-      regSubmitBtn.innerHTML = '<span>Create Company Workspace</span>';
+      regSubmitBtn.innerHTML = '<span>Create Company Workspace →</span>';
     }
   });
 }
 </script>
 </body>
 </html>
-
