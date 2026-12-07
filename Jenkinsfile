@@ -4,7 +4,7 @@ pipeline {
     environment {
         DOCKER_IMAGE   = 'shubhdevo/employee-management'
         IMAGE_TAG      = "${BUILD_NUMBER}"
-        DOCKER_CRED_ID = 'docker-hub-credentials'
+        DOCKER_CRED_ID = 'dockerhub-username-password'
 
         K8S_NAMESPACE  = 'employee-app'
         SERVICE_NAME   = 'employee-app-service'
