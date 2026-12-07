@@ -2,7 +2,7 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_IMAGE   = 'devaghanekar/employee-management'
+        DOCKER_IMAGE   = 'shubhdevo/employee-management'
         IMAGE_TAG      = "${BUILD_NUMBER}"
         DOCKER_CRED_ID = 'docker-hub-credentials'
 
@@ -14,7 +14,7 @@ pipeline {
         stage('Checkout Master Branch') {
             steps {
                 git branch: 'master',
-                    url: 'https://github.com/devaghanekar23/Employee-management.git'
+                    url: 'https://github.com/Shubh-DevOps26/Employee-management.git'
             }
         }
 
