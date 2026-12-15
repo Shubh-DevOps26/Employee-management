@@ -1,4 +1,56 @@
 require('dotenv').config();
+
+// ---------------------------------------------------------------------------
+// ENV SANITIZE + STARTUP CHECKS (NEW)
+// ---------------------------------------------------------------------------
+// Fixes common .env mistakes: quotes, extra spaces, and the Windows CMD
+// "set AWS_BEARER_TOKEN_BEDROCK=" prefix accidentally pasted inside the value.
+(function sanitizeEnv() {
+  const clean = (v) => String(v || '').trim().replace(/^['"]|['"]$/g, '');
+
+  if (process.env.AWS_BEARER_TOKEN_BEDROCK) {
+    let t = clean(process.env.AWS_BEARER_TOKEN_BEDROCK);
+    t = t.replace(/^set\s+AWS_BEARER_TOKEN_BEDROCK\s*=\s*/i, '');
+    t = t.replace(/^AWS_BEARER_TOKEN_BEDROCK\s*=\s*/i, '');
+    process.env.AWS_BEARER_TOKEN_BEDROCK = clean(t);
+  }
+
+  ['AWS_BEDROCK_MODEL_ID', 'AWS_BEDROCK_REGION', 'AWS_REGION', 'DB_HOST', 'DB_USER', 'DB_NAME']
+    .forEach((k) => { if (process.env[k]) process.env[k] = clean(process.env[k]); });
+
+  const warn = (msg) => console.warn('[env] WARNING: ' + msg);
+  const ok = (msg) => console.log('[env] ' + msg);
+
+  // Bedrock checks (values are never printed)
+  const hasToken = !!process.env.AWS_BEARER_TOKEN_BEDROCK;
+  const modelId = process.env.AWS_BEDROCK_MODEL_ID || '';
+  if (hasToken || modelId) {
+    if (!hasToken) warn('AWS_BEARER_TOKEN_BEDROCK is empty - Bedrock AI Copilot will not work.');
+    else if (!process.env.AWS_BEARER_TOKEN_BEDROCK.startsWith('ABSK')) {
+      warn('AWS_BEARER_TOKEN_BEDROCK does not start with "ABSK" - token looks invalid.');
+    } else ok('Bedrock token found.');
+
+    if (!modelId) warn('AWS_BEDROCK_MODEL_ID is empty.');
+    else if (/^gemini/i.test(modelId)) {
+      warn('AWS_BEDROCK_MODEL_ID "' + modelId + '" is a Gemini model - Bedrock does not host it. Use a Bedrock model/inference-profile ID from the console.');
+    } else ok('Bedrock model: ' + modelId + ' (' + (process.env.AWS_BEDROCK_REGION || 'region not set') + ')');
+  }
+
+  // Optional services (informational only - local MySQL/storage fallbacks work out of the box)
+  const s3Any = !!(process.env.AWS_BUCKET_NAME || process.env.AWS_ACCESS_KEY_ID || process.env.AWS_SECRET_ACCESS_KEY);
+  const s3All = !!(process.env.AWS_BUCKET_NAME && process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY);
+  if (s3Any && !s3All) {
+    warn('S3 settings partially filled - falling back to local public/uploads/documents/.');
+  }
+  const providers = [];
+  if (process.env.GEMINI_API_KEY) providers.push('Gemini');
+  if (process.env.GROQ_API_KEY) providers.push('Groq');
+  if (process.env.OPENAI_API_KEY) providers.push('OpenAI');
+  if (hasToken) providers.push('Bedrock');
+  providers.push('WorkPulse Free AI');
+  ok('AI providers active: ' + providers.join(', '));
+})();
+
 const express = require('express');
 const path = require('path');
 const zlib = require('zlib');
@@ -102,6 +154,23 @@ app.use(express.static(path.join(__dirname, 'public'), {
   }
 }));
 
+// Health check (NEW) - no auth, never exposes secret values
+app.get('/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    uptime: Math.round(process.uptime()),
+    time: new Date().toISOString(),
+    ai: {
+      bedrock: !!process.env.AWS_BEARER_TOKEN_BEDROCK,
+      bedrockModel: process.env.AWS_BEDROCK_MODEL_ID || null,
+      gemini: !!process.env.GEMINI_API_KEY,
+      groq: !!process.env.GROQ_API_KEY,
+      openai: !!process.env.OPENAI_API_KEY
+    },
+    s3: !!(process.env.AWS_BUCKET_NAME && process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY)
+  });
+});
+
 // Global Authentication Middleware (Attaches req.user if token is present in cookie/header)
 app.use(authenticateUser);
 
@@ -183,9 +252,37 @@ app.get('/report', requirePageAuth(['admin', 'hr', 'super_admin']), (req, res) =
 
 app.use((req, res) => res.status(404).send('404 - Page not found'));
 
+// Central error handler (NEW) - API errors return JSON instead of crashing/hanging
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, next) => {
+  console.error('[error]', req.method, req.originalUrl, '-', err && err.message ? err.message : err);
+  if (res.headersSent) return;
+  const status = err && err.status ? err.status : 500;
+  if (req.originalUrl.startsWith('/api/')) {
+    return res.status(status).json({ error: err && err.message ? err.message : 'Internal server error' });
+  }
+  res.status(status).send('Something went wrong.');
+});
+
+// Keep the process alive on stray async errors, but log them (NEW)
+process.on('unhandledRejection', (reason) => {
+  console.error('[unhandledRejection]', reason && reason.message ? reason.message : reason);
+});
+process.on('uncaughtException', (err) => {
+  console.error('[uncaughtException]', err && err.message ? err.message : err);
+});
+
 initDatabase()
   .then(() => {
-    app.listen(PORT, () => console.log(`Server running at http://localhost:${PORT}`));
+    const srv = app.listen(PORT, () => console.log(`Server running at http://localhost:${PORT}`));
+    srv.on('error', (err) => {
+      if (err && err.code === 'EADDRINUSE') {
+        console.error(`\nPort ${PORT} is already in use. Close the existing server terminal or change PORT in .env.\n`);
+      } else {
+        console.error('\nServer startup error:', err.message);
+      }
+      process.exit(1);
+    });
   })
   .catch((err) => {
     console.error('\nDatabase connection failed:', err.message);

@@ -854,10 +854,10 @@ function executeHttpReq(lib, parsed, reqOpts, bodyStr, options, timeoutMs, famil
   });
 }
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
+async function fetchWithTimeout(url, options = {}, timeoutMs = 6000, skipCooldown = false) {
   const host = new URL(url).hostname;
   const cdUntil = hostCooldownUntil.get(host) || 0;
-  if (Date.now() < cdUntil) {
+  if (!skipCooldown && Date.now() < cdUntil) {
     const err = new Error(`Skipped ${host} during network cooldown`);
     err.code = 'EHOSTCOOLDOWN';
     throw err;
@@ -869,9 +869,9 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 6000) {
     const retryable = err && ['ENOTFOUND', 'EAI_AGAIN', 'EAFNOSUPPORT', 'ETIMEDOUT', 'ENETUNREACH'].includes(err.code);
     if (retryable) {
       try {
-        return await requestOnce(url, options, Math.min(4000, timeoutMs), 6);
+        return await requestOnce(url, options, Math.min(8000, timeoutMs), 6);
       } catch (err6) {
-        if (['ETIMEDOUT', 'ECONNREFUSED', 'ENETUNREACH', 'ENOTFOUND'].includes(err6?.code || err.code)) {
+        if (!skipCooldown && ['ECONNREFUSED', 'ENETUNREACH', 'ENOTFOUND'].includes(err6?.code || err.code)) {
           hostCooldownUntil.set(host, Date.now() + 120000);
         }
         throw err;
@@ -933,6 +933,15 @@ function safeParseLlmJson(raw) {
     const parsed = JSON.parse(cleaned);
     if (parsed && typeof parsed === 'object') return parsed;
   } catch (_) {}
+  // (NEW) Model sometimes adds text around the JSON - try to extract the outer {...} block
+  const first = cleaned.indexOf('{');
+  const last = cleaned.lastIndexOf('}');
+  if (first !== -1 && last > first) {
+    try {
+      const parsed = JSON.parse(cleaned.slice(first, last + 1));
+      if (parsed && typeof parsed === 'object' && ('action' in parsed || 'reply' in parsed)) return parsed;
+    } catch (_) {}
+  }
   return { action: 'none', reply: txt };
 }
 
@@ -962,7 +971,7 @@ async function tryOpenAiCompatibleAgent(url, apiKey, model, question, ctx, histo
         Authorization: `Bearer ${cleanKey}`
       },
       body: JSON.stringify(payload)
-    }, 6500);
+    }, 15000);
 
     if (!resp.ok) {
       const errTxt = await resp.text().catch(() => '');
@@ -989,6 +998,121 @@ async function tryOpenAiCompatibleAgent(url, apiKey, model, question, ctx, histo
   }
 }
 
+/* ==================== AWS BEDROCK (NEW) ==================== */
+// Uses the Bedrock Runtime "Converse" REST API with a Bedrock API key (bearer token).
+// No AWS SDK needed. Config comes from .env:
+//   AWS_BEARER_TOKEN_BEDROCK, AWS_BEDROCK_REGION, AWS_BEDROCK_MODEL_ID
+let lastBedrockError = '';
+let bedrockCooldownUntil = 0;
+
+function cleanEnvVal(v) {
+  return String(v || '').trim().replace(/^['"]|['"]$/g, '');
+}
+
+function isBedrockConfigured() {
+  return !!cleanEnvVal(process.env.AWS_BEARER_TOKEN_BEDROCK) && !!cleanEnvVal(process.env.AWS_BEDROCK_MODEL_ID);
+}
+
+function bedrockHint(status, msg) {
+  const m = String(msg || '').toLowerCase();
+  if (status === 401 || status === 403 || m.includes('security token') || m.includes('not authorized') || m.includes('access denied')) {
+    return 'Token invalid/expired ya model access enable nahi hai. Bedrock console mein naya API key banao aur Model access check karo.';
+  }
+  if (m.includes('on-demand throughput') || m.includes('inference profile')) {
+    return 'Is model ke liye Inference Profile ID chahiye (apac. / global. prefix wala). Bedrock console > Cross-region inference se ID copy karke AWS_BEDROCK_MODEL_ID mein daalo.';
+  }
+  if (status === 404 || m.includes('model identifier is invalid') || m.includes('could not resolve')) {
+    return 'Model ID galat hai ya is region (AWS_BEDROCK_REGION) mein available nahi hai.';
+  }
+  if (status === 429 || m.includes('throttl')) {
+    return 'Rate limit / quota hit hua. Thoda ruk kar dobara try karo.';
+  }
+  if (status === 400 && m.includes('validation')) {
+    return 'Request validation fail hui - model ID aur region match karte hain ya nahi check karo.';
+  }
+  return '';
+}
+
+async function tryBedrockAgent(question, ctx, history) {
+  if (!isBedrockConfigured()) return null;
+  if (Date.now() < bedrockCooldownUntil) return null;
+  const token = cleanEnvVal(process.env.AWS_BEARER_TOKEN_BEDROCK);
+  const modelId = cleanEnvVal(process.env.AWS_BEDROCK_MODEL_ID);
+  const region = cleanEnvVal(process.env.AWS_BEDROCK_REGION) || cleanEnvVal(process.env.AWS_REGION) || 'us-east-1';
+
+  const maybeToolAction = /(whatsapp|e?mail|issue\s+.*letter|assign\s*task|create\s*task|approve|reject|apply\s*leave|check\s*-?\s*(in|out)|punch\s*(in|out)|schedule.*meeting|kudos|recognition|ticket|holiday|post\s+in\s+#)/i.test(question);
+
+  const systemText = maybeToolAction
+    ? `${buildAgentSystemPrompt(ctx)}\n\nIMPORTANT: Output ONLY the raw JSON object. No markdown fences, no extra text before or after.`
+    : `You are WorkPulse AI, a helpful ChatGPT-style assistant inside company "${ctx.companyName}". Answer the user's question directly, naturally and thoroughly in clean Markdown (match their language: English or Hinglish). Use fenced code blocks for code. Live company summary: ${JSON.stringify(buildCompactCtx(ctx).summary)}.`;
+
+  // Converse API needs alternating user/assistant turns, starting with user
+  const messages = [];
+  for (const h of history.slice(-6)) {
+    const p = String(h.prompt || '').trim().slice(0, 700);
+    const r = String(h.reply || '').trim().slice(0, 900);
+    if (p && r) {
+      messages.push({ role: 'user', content: [{ text: p }] });
+      messages.push({ role: 'assistant', content: [{ text: r }] });
+    }
+  }
+  messages.push({ role: 'user', content: [{ text: question }] });
+
+  const url = `https://bedrock-runtime.${region}.amazonaws.com/model/${encodeURIComponent(modelId)}/converse`;
+  try {
+    const resp = await fetchWithTimeout(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`
+      },
+      body: JSON.stringify({
+        system: [{ text: systemText }],
+        messages,
+        inferenceConfig: { maxTokens: 2000 }
+      })
+    }, 15000);
+
+    if (!resp.ok) {
+      const errTxt = await resp.text().catch(() => '');
+      let apiMsg = errTxt.slice(0, 300);
+      try { apiMsg = JSON.parse(errTxt).message || apiMsg; } catch (_) {}
+      const hint = bedrockHint(resp.status, apiMsg);
+      lastBedrockError = `HTTP ${resp.status}: ${apiMsg}${hint ? ' | ' + hint : ''}`;
+      if ([401, 403, 404, 429].includes(resp.status)) {
+        // Pause Bedrock retries for 10 min so terminal stays clean & chatbot falls back instantly
+        bedrockCooldownUntil = Date.now() + 10 * 60 * 1000;
+        console.log(`[AI] Bedrock unavailable (${resp.status}: ${apiMsg.slice(0, 90)}), using WorkPulse AI fallback cleanly.`);
+      } else {
+        console.warn(`[AI] Bedrock ${lastBedrockError} (model=${modelId}, region=${region})`);
+      }
+      return null;
+    }
+
+    const data = await resp.json();
+    const raw = (data?.output?.message?.content || [])
+      .map(c => (c && typeof c.text === 'string' ? c.text : ''))
+      .join('')
+      .trim();
+    if (!raw) {
+      lastBedrockError = 'Bedrock ne empty response diya.';
+      return null;
+    }
+    lastBedrockError = '';
+    bedrockCooldownUntil = 0;
+    return maybeToolAction ? safeParseLlmJson(raw) : { action: 'none', reply: raw };
+  } catch (err) {
+    const code = err?.code || err?.cause?.code || '';
+    lastBedrockError = `${code ? code + ' - ' : ''}${err.message}`;
+    if (err?.code !== 'EHOSTCOOLDOWN') {
+      bedrockCooldownUntil = Date.now() + 2 * 60 * 1000;
+      console.log(`[AI] Bedrock skipped (${lastBedrockError}), using WorkPulse AI fallback.`);
+    }
+    return null;
+  }
+}
+
 async function tryGeminiAgent(question, ctx, history) {
   const apiKey = String(process.env.GEMINI_API_KEY || '').trim();
   if (!apiKey) return null;
@@ -997,7 +1121,7 @@ async function tryGeminiAgent(question, ctx, history) {
     const prompt = `${buildAgentSystemPrompt(ctx)}\n\nRECENT CONVERSATION:\n${recentHist}\n\nUSER MESSAGE:\n${question}`;
 
     const resp = await fetchWithTimeout(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -1006,7 +1130,7 @@ async function tryGeminiAgent(question, ctx, history) {
           generationConfig: { responseMimeType: 'application/json' }
         })
       },
-      12000
+      15000
     );
     if (!resp.ok) {
       const errTxt = await resp.text().catch(() => '');
@@ -1028,6 +1152,12 @@ async function tryConfiguredLlmAgent(question, ctx, history) {
   const openaiKey = String(process.env.OPENAI_API_KEY || '').trim();
   const geminiKey = String(process.env.GEMINI_API_KEY || '').trim();
   const groqKey = String(process.env.GROQ_API_KEY || '').trim();
+
+  // (NEW) AWS Bedrock first when configured
+  if (isBedrockConfigured()) {
+    const res = await tryBedrockAgent(question, ctx, history);
+    if (res) return { source: 'aws-bedrock', plan: res };
+  }
 
   if (openaiKey) {
     const res = await tryOpenAiCompatibleAgent(
@@ -1065,25 +1195,7 @@ async function tryConfiguredLlmAgent(question, ctx, history) {
 }
 
 async function tryFreeChatGptLLM(question, ctx, history) {
-  try {
-    const sysPrompt = `You are WorkPulse AI, a helpful ChatGPT-style assistant inside "${ctx.companyName}" (HR & Workspace SaaS). Answer ANY user question directly, accurately, and concisely in clean Markdown (in the same language/Hinglish as the user). Never respond with a robotic menu when someone asks a question.`;
-    const messages = [{ role: 'system', content: sysPrompt }];
-    for (const h of history.slice(-6)) {
-      if (h.prompt) messages.push({ role: 'user', content: String(h.prompt).slice(0, 600) });
-      if (h.reply) messages.push({ role: 'assistant', content: String(h.reply).slice(0, 800) });
-    }
-    messages.push({ role: 'user', content: question });
-
-    const resp = await fetchWithTimeout('https://text.pollinations.ai/openai', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model: 'openai',
-        messages
-      })
-    }, 6500);
-    if (!resp.ok) return null;
-    const raw = await resp.text();
+  const cleanLlmOutput = (raw) => {
     let content = '';
     try {
       const parsed = JSON.parse(raw);
@@ -1092,13 +1204,42 @@ async function tryFreeChatGptLLM(question, ctx, history) {
       content = raw;
     }
     const clean = String(content || '').trim();
-    if (!clean || clean.length < 2 || /^<!doctype|^<html/i.test(clean) || /rate\s*limit|bad\s*gateway|502|503/i.test(clean.slice(0, 120))) {
+    if (!clean || clean.length < 2 || /^<!doctype|^<html/i.test(clean) || /(rate\s*limit|bad\s*gateway|502|503|important notice.*deprecated)/i.test(clean.slice(0, 140))) {
       return null;
     }
     return clean;
-  } catch (_) {
-    return null;
+  };
+
+  const sysPrompt = `You are WorkPulse AI, a helpful ChatGPT-style assistant inside "${ctx.companyName}" (HR & Workspace SaaS). Answer ANY user question directly, accurately, and concisely in clean Markdown (in the same language/Hinglish as the user). Never respond with a robotic menu when someone asks a question.`;
+  const messages = [{ role: 'system', content: sysPrompt }];
+  for (const h of history.slice(-6)) {
+    if (h.prompt) messages.push({ role: 'user', content: String(h.prompt).slice(0, 600) });
+    if (h.reply) messages.push({ role: 'assistant', content: String(h.reply).slice(0, 800) });
   }
+  messages.push({ role: 'user', content: question });
+
+  try {
+    const resp = await fetchWithTimeout('https://text.pollinations.ai/openai', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'openai', messages })
+    }, 18000, true);
+    if (resp.ok) {
+      const out = cleanLlmOutput(await resp.text());
+      if (out) return out;
+    }
+  } catch (_) {}
+
+  try {
+    const getUrl = `https://text.pollinations.ai/${encodeURIComponent(question)}?model=openai`;
+    const r2 = await fetchWithTimeout(getUrl, { method: 'GET' }, 14000, true);
+    if (r2.ok) {
+      const out = cleanLlmOutput(await r2.text());
+      if (out) return out;
+    }
+  } catch (_) {}
+
+  return null;
 }
 
 function trySafeArithmeticEval(expr) {
@@ -1459,10 +1600,10 @@ async function answerGeneralLikeChatGpt(question, ctx, history, req) {
     }
   } catch (_) {}
 
-  // 6. Smart helpful response without scary config warnings
+  // 6. Clean smart helpful response without exposing raw internal stack/provider errors in user chat
   return {
     source: 'smart-agent',
-    reply: `### ✨ WorkPulse AI — "${q.slice(0, 75)}"\nMain is task mein aapki help kar sakta hoon! Thoda aur specific likhein:\n• **Letter / Email Format:** _"Write offer letter format"_, _"Resignation email format"_, _"Leave application format"_\n• **HR Actions:** _"Issue Offer Letter to Ankur salary 60000"_, _"Ankur ko WhatsApp par message bhejo"_, _"Company summary"_\n• **Calculations:** _"25% of 48000"_, _"8 LPA in hand salary"_\n• **Topics & Code:** _"What is Kubernetes"_, _"Fibonacci code"_, _"Interview questions for React"_\n\n💡 _Har open-ended AI sawaal ke liye \`.env\` mein free \`GEMINI_API_KEY\` ya \`GROQ_API_KEY\` / \`OPENAI_API_KEY\` add kar sakte hain._`
+    reply: `### ✨ WorkPulse AI — "${q.slice(0, 75)}"\nMain is task mein aapki help kar sakta hoon! Thoda aur specific likhein:\n• **Letter / Email Format:** _"Write offer letter format"_, _"Resignation email format"_, _"Leave application format"_\n• **HR Actions:** _"Issue Offer Letter to Ankur salary 60000"_, _"Ankur ko WhatsApp par message bhejo"_, _"Company summary"_\n• **Calculations:** _"25% of 48000"_, _"8 LPA in hand salary"_\n• **Topics & Code:** _"What is Kubernetes"_, _"Fibonacci code"_, _"Interview questions for React"_`
   };
 }
 
