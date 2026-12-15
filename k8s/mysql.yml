@@ -40,7 +40,9 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: employee-secret
-                  key: MYSQL_ROOT_PASSWORD
+                  key: DB_PASSWORD
+            - name: MYSQL_DATABASE
+              value: employee_manager
           resources:
             requests:
               cpu: "250m"
