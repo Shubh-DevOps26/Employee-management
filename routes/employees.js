@@ -140,7 +140,7 @@ router.get('/', async (req, res) => {
     const sql = `
       SELECT e.*, m.full_name AS manager_name, m.emp_code AS manager_code
       FROM employees e
-      LEFT JOIN employees m ON e.manager_id = m.id
+      LEFT JOIN employees m ON e.manager_id = m.id AND m.company_id = e.company_id
       WHERE ${where.join(' AND ')}
       ORDER BY e.id DESC
     `;
@@ -161,7 +161,7 @@ router.get('/org-chart', async (req, res) => {
              e.designation, e.gender, e.salary, e.joining_date, e.status, e.avatar,
              e.manager_id, m.full_name AS manager_name, m.emp_code AS manager_code
       FROM employees e
-      LEFT JOIN employees m ON e.manager_id = m.id
+      LEFT JOIN employees m ON e.manager_id = m.id AND m.company_id = e.company_id
       WHERE e.company_id = ? AND e.status IN ('Active', 'Probation')
       ORDER BY e.department, e.full_name
     `, [req.user.company_id]);
@@ -287,9 +287,9 @@ router.post('/bulk-import', async (req, res) => {
             UPDATE employees SET
               full_name = ?, phone = ?, department = ?, designation = ?,
               gender = ?, salary = ?, status = ?
-            WHERE id = ?
+            WHERE id = ? AND company_id = ?
           `, [empRecord.full_name, empRecord.phone, empRecord.department, empRecord.designation,
-              empRecord.gender, empRecord.salary, empRecord.status, existing[0].id]);
+              empRecord.gender, empRecord.salary, empRecord.status, existing[0].id, cid]);
           updated++;
         } else {
           skipped++;
@@ -322,8 +322,8 @@ router.post('/bulk-import', async (req, res) => {
             const { hash, salt } = hashPassword('Emp@123');
             const username = `${cid}_${empRecord.emp_code.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
             await pool.query(
-              "INSERT IGNORE INTO users (company_id, employee_id, username, email, password_hash, salt, role) VALUES (?, ?, ?, ?, ?, ?, 'employee')",
-              [cid, newEmpId, username, empRecord.email, hash, salt]
+              "INSERT IGNORE INTO users (company_id, employee_id, username, email, full_name, password_hash, salt, role) VALUES (?, ?, ?, ?, ?, ?, ?, 'employee')",
+              [cid, newEmpId, username, empRecord.email, empRecord.full_name, hash, salt]
             );
             await pool.query(
               "INSERT INTO notifications (company_id, employee_id, title, message, type) VALUES (?, ?, ?, ?, 'info')",
@@ -640,7 +640,7 @@ router.get('/:id', async (req, res) => {
     const sql = `
       SELECT e.*, m.full_name AS manager_name, m.emp_code AS manager_code
       FROM employees e
-      LEFT JOIN employees m ON e.manager_id = m.id
+      LEFT JOIN employees m ON e.manager_id = m.id AND m.company_id = e.company_id
       WHERE e.id = ? AND e.company_id = ?
     `;
     const [rows] = await getPool().query(sql, [req.params.id, req.user.company_id]);
@@ -771,6 +771,17 @@ router.post('/', async (req, res) => {
         ? 'Employee ID already exists in your company.' : 'Email already exists in your company.';
       return res.status(409).json({ message: msg });
     }
+    const [otherUserEmail] = await pool.query(
+      'SELECT id, company_id FROM users WHERE LOWER(email) = ? AND company_id != ? LIMIT 1',
+      [data.email, cid]
+    );
+    if (otherUserEmail.length) {
+      return res.status(409).json({ message: 'This email is already registered under another company workspace.' });
+    }
+    if (data.manager_id) {
+      const [[mgrChk]] = await pool.query('SELECT id FROM employees WHERE id = ? AND company_id = ?', [data.manager_id, cid]);
+      if (!mgrChk) data.manager_id = null;
+    }
 
     const avatarUrl = await processAvatar(data.avatar, null);
     data.avatar = avatarUrl;
@@ -799,11 +810,23 @@ router.post('/', async (req, res) => {
     try {
       const { hashPassword } = require('../utils/auth');
       const { hash, salt } = hashPassword('Emp@123');
-      const username = `${cid}_${data.emp_code.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
-      await pool.query(
-        "INSERT INTO users (company_id, employee_id, username, email, password_hash, salt, role) VALUES (?, ?, ?, ?, ?, ?, 'employee')",
-        [cid, empId, username, data.email, hash, salt]
-      );
+      const baseU = `${cid}_${data.emp_code.toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+      let username = baseU;
+      let uIdx = 1;
+      while (true) {
+        const [chk] = await pool.query('SELECT id FROM users WHERE username = ?', [username]);
+        if (!chk.length) break;
+        username = `${baseU}_${uIdx++}`;
+      }
+      const [existingU] = await pool.query('SELECT id, company_id FROM users WHERE LOWER(email) = ? LIMIT 1', [data.email]);
+      if (!existingU.length) {
+        await pool.query(
+          "INSERT INTO users (company_id, employee_id, username, email, full_name, password_hash, salt, role) VALUES (?, ?, ?, ?, ?, ?, ?, 'employee')",
+          [cid, empId, username, data.email, data.full_name, hash, salt]
+        );
+      } else if (Number(existingU[0].company_id) === Number(cid)) {
+        await pool.query('UPDATE users SET employee_id = ?, full_name = COALESCE(full_name, ?) WHERE id = ? AND company_id = ?', [empId, data.full_name, existingU[0].id, cid]);
+      }
       await pool.query(
         "INSERT INTO notifications (company_id, employee_id, title, message, type) VALUES (?, ?, ?, ?, 'info')",
         [cid, empId, 'Welcome to Employee Portal', `Welcome ${data.full_name}! Your self-service portal for ${req.user.company_name || 'your company'} is active.`]
@@ -840,6 +863,14 @@ router.put('/:id', async (req, res) => {
 
     const [existing] = await pool.query('SELECT avatar FROM employees WHERE id = ? AND company_id = ?', [req.params.id, cid]);
     if (!existing.length) return res.status(404).json({ message: 'Employee not found.' });
+    if (data.manager_id) {
+      if (Number(data.manager_id) === Number(req.params.id)) {
+        data.manager_id = null;
+      } else {
+        const [[mgrChk]] = await pool.query('SELECT id FROM employees WHERE id = ? AND company_id = ?', [data.manager_id, cid]);
+        if (!mgrChk) data.manager_id = null;
+      }
+    }
     const oldAvatar = existing[0].avatar;
     const avatarUrl = await processAvatar(data.avatar, oldAvatar);
 
@@ -861,6 +892,9 @@ router.put('/:id', async (req, res) => {
        req.params.id, cid]
     );
     if (!result.affectedRows) return res.status(404).json({ message: 'Employee not found.' });
+    try {
+      await pool.query('UPDATE users SET email = ?, full_name = ? WHERE employee_id = ? AND company_id = ?', [data.email, data.full_name, req.params.id, cid]);
+    } catch (_) {}
     await logAudit(pool, req, { action: 'UPDATE_EMPLOYEE', entityType: 'employee', entityId: req.params.id, details: `${data.emp_code} · ${data.full_name} (${data.status})` });
     res.json({ message: 'Employee updated successfully.', avatar: avatarUrl });
   } catch (err) {
@@ -874,6 +908,9 @@ router.delete('/:id', async (req, res) => {
   try {
     const [result] = await getPool().query('DELETE FROM employees WHERE id = ? AND company_id = ?', [req.params.id, req.user.company_id]);
     if (!result.affectedRows) return res.status(404).json({ message: 'Employee not found.' });
+    try {
+      await getPool().query("DELETE FROM users WHERE employee_id = ? AND company_id = ? AND role = 'employee'", [req.params.id, req.user.company_id]);
+    } catch (_) {}
     await logAudit(getPool(), req, { action: 'DELETE_EMPLOYEE', entityType: 'employee', entityId: req.params.id, details: `Deleted employee #${req.params.id}` });
     res.json({ message: 'Employee deleted.' });
   } catch (err) {

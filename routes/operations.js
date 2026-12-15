@@ -282,6 +282,8 @@ router.post('/shifts/assign', requireAuth(['admin', 'hr', 'super_admin']), async
     }
     const pool = getPool();
     const cid = req.user.company_id || 1;
+    const [[empChk]] = await pool.query('SELECT id FROM employees WHERE id = ? AND company_id = ?', [employee_id, cid]);
+    if (!empChk) return res.status(404).json({ message: 'Employee not found in your company.' });
     await pool.query(
       'INSERT INTO employee_shifts (company_id, employee_id, shift_id, effective_from, notes) VALUES (?, ?, ?, ?, ?)',
       [cid, employee_id, shift_id, effective_from, (notes || '').trim() || null]
@@ -473,7 +475,11 @@ router.post('/assets', requireAuth(['admin', 'hr', 'super_admin']), async (req, 
     const pool = getPool();
     const cid = req.user.company_id || 1;
     const code = (asset_code || '').trim().toUpperCase() || `AST-${Math.floor(1000 + Math.random() * 9000)}`;
-    const assignee = assigned_to_emp_id ? Number(assigned_to_emp_id) : null;
+    let assignee = assigned_to_emp_id ? Number(assigned_to_emp_id) : null;
+    if (assignee) {
+      const [[empChk]] = await pool.query('SELECT id FROM employees WHERE id = ? AND company_id = ?', [assignee, cid]);
+      if (!empChk) return res.status(404).json({ message: 'Assigned employee not found in your company.' });
+    }
     const status = assignee ? 'Assigned' : 'Available';
     const assignedDate = assignee ? new Date().toISOString().slice(0, 10) : null;
     const [ins] = await pool.query(
@@ -495,6 +501,10 @@ router.put('/assets/:id', requireAuth(['admin', 'hr', 'super_admin']), async (re
     const [[existing]] = await pool.query('SELECT * FROM assets WHERE id = ? AND company_id = ?', [req.params.id, cid]);
     if (!existing) return res.status(404).json({ message: 'Asset not found.' });
     const assignee = req.body.assigned_to_emp_id ? Number(req.body.assigned_to_emp_id) : null;
+    if (assignee) {
+      const [[empChk]] = await pool.query('SELECT id FROM employees WHERE id = ? AND company_id = ?', [assignee, cid]);
+      if (!empChk) return res.status(404).json({ message: 'Assigned employee not found in your company.' });
+    }
     const nextStatus = req.body.status || (assignee ? 'Assigned' : 'Available');
     const assignedDate = assignee ? (existing.assigned_date || new Date().toISOString().slice(0, 10)) : null;
     await pool.query(

@@ -32,6 +32,8 @@ router.post('/jobs', requireAuth(['admin', 'hr', 'super_admin']), async (req, re
     if (!title.trim()) return res.status(400).json({ message: 'Job title is required.' });
     const pool = getPool();
     const cid = req.user.company_id || 1;
+    const [[empChk]] = await pool.query('SELECT id FROM employees WHERE id = ? AND company_id = ?', [employee_id, cid]);
+    if (!empChk) return res.status(404).json({ message: 'Employee not found in your company.' });
     const [ins] = await pool.query(
       `INSERT INTO job_openings (company_id, title, department, employment_type, location, openings, description, status)
        VALUES (?, ?, ?, ?, ?, ?, ?, 'Open')`,
@@ -219,6 +221,8 @@ router.post('/checklists', requireAuth(['admin', 'hr', 'super_admin']), async (r
     if (!employee_id || !task_title.trim()) return res.status(400).json({ message: 'Employee and task title are required.' });
     const pool = getPool();
     const cid = req.user.company_id || 1;
+    const [[empChk]] = await pool.query('SELECT id FROM employees WHERE id = ? AND company_id = ?', [employee_id, cid]);
+    if (!empChk) return res.status(404).json({ message: 'Employee not found in your company.' });
     const [ins] = await pool.query(
       'INSERT INTO checklists (company_id, employee_id, checklist_type, task_title, category, due_date) VALUES (?, ?, ?, ?, ?, ?)',
       [cid, employee_id, checklist_type === 'Offboarding' ? 'Offboarding' : 'Onboarding', task_title.trim(), category.trim(), due_date || null]
@@ -235,6 +239,8 @@ router.post('/checklists/template', requireAuth(['admin', 'hr', 'super_admin']),
     if (!employee_id) return res.status(400).json({ message: 'Select an employee first.' });
     const pool = getPool();
     const cid = req.user.company_id || 1;
+    const [[empChk]] = await pool.query('SELECT id FROM employees WHERE id = ? AND company_id = ?', [employee_id, cid]);
+    if (!empChk) return res.status(404).json({ message: 'Employee not found in your company.' });
     const type = checklist_type === 'Offboarding' ? 'Offboarding' : 'Onboarding';
     const items = type === 'Onboarding'
       ? [
@@ -312,6 +318,8 @@ router.post('/holidays', requireAuth(['admin', 'hr', 'super_admin']), async (req
     if (!title.trim() || !holiday_date) return res.status(400).json({ message: 'Holiday title and date are required.' });
     const pool = getPool();
     const cid = req.user.company_id || 1;
+    const [[empChk]] = await pool.query('SELECT id FROM employees WHERE id = ? AND company_id = ?', [employee_id, cid]);
+    if (!empChk) return res.status(404).json({ message: 'Employee not found in your company.' });
     const [ins] = await pool.query(
       'INSERT INTO company_holidays (company_id, title, holiday_date, holiday_type) VALUES (?, ?, ?, ?)',
       [cid, title.trim(), holiday_date, ['Public', 'Optional', 'Company'].includes(holiday_type) ? holiday_type : 'Public']
@@ -351,6 +359,8 @@ router.post('/policies', requireAuth(['admin', 'hr', 'super_admin']), async (req
     if (!title.trim() || !summary.trim()) return res.status(400).json({ message: 'Policy title and summary are required.' });
     const pool = getPool();
     const cid = req.user.company_id || 1;
+    const [[empChk]] = await pool.query('SELECT id FROM employees WHERE id = ? AND company_id = ?', [employee_id, cid]);
+    if (!empChk) return res.status(404).json({ message: 'Employee not found in your company.' });
     const [ins] = await pool.query(
       'INSERT INTO company_policies (company_id, title, category, summary, doc_url) VALUES (?, ?, ?, ?, ?)',
       [cid, title.trim(), category.trim(), summary.trim(), (doc_url || '').trim() || null]

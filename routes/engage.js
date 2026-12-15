@@ -315,7 +315,7 @@ router.get('/directory', async (req, res) => {
 
     // Also include Admin / HR users of this company who are not linked to an employee row
     const [staffUsers] = await pool.query(
-      `SELECT id AS user_id, employee_id, username, email, role, last_seen_at
+      `SELECT id AS user_id, employee_id, username, email, full_name, role, last_seen_at
        FROM users
        WHERE company_id = ? AND employee_id IS NULL AND role IN ('admin', 'hr')`,
       [cid]
@@ -325,7 +325,7 @@ router.get('/directory', async (req, res) => {
       user_id: u.user_id,
       employee_id: null,
       emp_code: u.role.toUpperCase(),
-      full_name: u.role === 'admin' ? 'System Administrator' : 'HR Manager',
+      full_name: u.full_name || (u.role === 'admin' ? 'Company Admin' : 'HR Manager'),
       email: u.email,
       department: 'Management',
       designation: u.role === 'admin' ? 'Admin' : 'Human Resources',
@@ -748,7 +748,7 @@ router.get('/chat/stream', async (req, res) => {
 });
 
 // POST /api/engage/chat/typing
-router.post('/chat/typing', (req, res) => {
+router.post('/chat/typing', async (req, res) => {
   const { channel = 'general', recipient_user_id = null, is_typing = true } = req.body;
   const cid = req.user.company_id || 1;
   const senderName = getSenderDisplay(req.user);
@@ -762,6 +762,10 @@ router.post('/chat/typing', (req, res) => {
   };
 
   if (targetUser) {
+    try {
+      const [[peer]] = await getPool().query('SELECT id FROM users WHERE id = ? AND company_id = ? LIMIT 1', [targetUser, cid]);
+      if (!peer) return res.status(404).json({ ok: false });
+    } catch (_) {}
     chatRealtime.sendToUsers([targetUser], 'typing', payload, cid);
   } else {
     chatRealtime.broadcastCompany(cid, 'typing', payload, req.user.id);
@@ -834,6 +838,8 @@ router.get('/chat/messages', async (req, res) => {
     let rows = [];
     if (dm_user_id) {
       const targetUserId = Number(dm_user_id);
+      const [[peer]] = await pool.query('SELECT id FROM users WHERE id = ? AND company_id = ? LIMIT 1', [targetUserId, cid]);
+      if (!peer) return res.status(404).json({ message: 'Team member not found in your company workspace.' });
       const [dmRows] = await pool.query(
         `SELECT cm.*, COALESCE(e.avatar, cm.sender_avatar) AS avatar_live
          FROM chat_messages cm

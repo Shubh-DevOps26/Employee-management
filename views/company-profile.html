@@ -62,6 +62,15 @@ body{font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI'
 .dept-row{display:grid;grid-template-columns:120px 1fr 44px;align-items:center;gap:12px;font-size:13px;font-weight:600}
 .bar-track{height:8px;background:var(--soft);border-radius:99px;overflow:hidden}
 .bar-fill{height:100%;background:linear-gradient(90deg,var(--primary),#06b6d4);border-radius:99px}
+.team-form-grid{display:grid;grid-template-columns:1.1fr 1.2fr .9fr 1fr auto;gap:10px;align-items:end}
+.team-form-grid select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font-size:13.5px;font-family:inherit}
+.team-table-wrap{width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:11px}
+.team-table{width:100%;border-collapse:collapse;font-size:13px;min-width:640px}
+.team-table th{text-align:left;padding:10px 13px;background:var(--soft-2);color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;border-bottom:1px solid var(--line)}
+.team-table td{padding:10px 13px;border-bottom:1px solid var(--line);vertical-align:middle}
+.team-table tr:last-child td{border-bottom:none}
+@media(max-width:980px){.team-form-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.team-form-grid{grid-template-columns:1fr}}
 #toast{position:fixed;right:20px;bottom:20px;padding:11px 16px;border-radius:10px;background:var(--green);color:#fff;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.2s;z-index:200}
 #toast.show{opacity:1}
 #toast.bad{background:var(--red)}
@@ -158,6 +167,48 @@ body{font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI'
         </div>
       </div>
     </div>
+
+    <section class="card" id="teamAccessSection" style="display:none">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div>
+          <h2>👥 Company Team &amp; HR Accounts</h2>
+          <p class="sub" style="margin-top:3px">Add HR Managers, Co-Admins, or Employee logins strictly inside this company workspace. They can chat &amp; manage data only within this company.</p>
+        </div>
+        <span class="badge b-blue" id="teamRoleCount">0 accounts</span>
+      </div>
+
+      <form class="team-form-grid" onsubmit="createTeamAccount(event)">
+        <div class="fg"><label>Full Name *</label><input type="text" id="tuName" required placeholder="e.g. Priya Sharma" /></div>
+        <div class="fg"><label>Work Email *</label><input type="email" id="tuEmail" required placeholder="priya@company.com" /></div>
+        <div class="fg">
+          <label>Role *</label>
+          <select id="tuRole">
+            <option value="hr" selected>HR Manager</option>
+            <option value="employee">Employee</option>
+            <option value="admin">Company Admin</option>
+          </select>
+        </div>
+        <div class="fg"><label>Password *</label><input type="password" id="tuPass" required minlength="4" placeholder="Min 4 chars" /></div>
+        <button type="submit" class="btn primary" id="tuSaveBtn">+ Add User</button>
+      </form>
+
+      <div class="team-table-wrap">
+        <table class="team-table">
+          <thead>
+            <tr>
+              <th>User</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Workspace Code</th>
+              <th style="text-align:right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="teamTableBody">
+            <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:18px">Loading team accounts...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </main>
 </div>
 <div id="toast"></div>
@@ -280,6 +331,87 @@ async function saveProfile(e) {
 }
 
 loadCompanyProfile();
+loadCompanyTeam();
+
+async function loadCompanyTeam() {
+  const cur = JSON.parse(localStorage.getItem('current_user') || '{}');
+  if (!['admin', 'super_admin'].includes(cur.role)) return;
+  document.getElementById('teamAccessSection').style.display = 'flex';
+  try {
+    const res = await api('/api/auth/team');
+    const list = res.users || [];
+    document.getElementById('teamRoleCount').textContent = `${list.length} account(s)`;
+    const tbody = document.getElementById('teamTableBody');
+    if (!list.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:18px">No team users yet.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map(u => {
+      const roleCls = u.role === 'admin' ? 'b-blue' : (u.role === 'hr' ? 'b-green' : '');
+      const isSelf = Number(u.id) === Number(cur.id);
+      return `<tr>
+        <td><b>${escapeHtml(u.full_name || u.username)}</b>${u.emp_code ? ` <small style="color:var(--muted)">(${escapeHtml(u.emp_code)})</small>` : ''}</td>
+        <td>${escapeHtml(u.email)}</td>
+        <td><span class="badge ${roleCls}">${escapeHtml(String(u.role || '').toUpperCase())}</span></td>
+        <td><code>${escapeHtml(curCode)}</code></td>
+        <td style="text-align:right;white-space:nowrap">
+          <button type="button" class="btn sm" onclick="resetTeamPwd(${u.id}, '${escapeHtml(u.full_name || u.email)}')">🔑 Password</button>
+          ${isSelf ? '' : `<button type="button" class="btn sm bad" onclick="removeTeamUser(${u.id}, '${escapeHtml(u.full_name || u.email)}')">Remove</button>`}
+        </td>
+      </tr>`;
+    }).join('');
+  } catch (err) {
+    document.getElementById('teamTableBody').innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--red);padding:18px">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function createTeamAccount(e) {
+  e.preventDefault();
+  const btn = document.getElementById('tuSaveBtn');
+  btn.disabled = true;
+  btn.textContent = 'Adding...';
+  try {
+    const res = await api('/api/auth/team', {
+      method: 'POST',
+      body: {
+        full_name: document.getElementById('tuName').value.trim(),
+        email: document.getElementById('tuEmail').value.trim(),
+        role: document.getElementById('tuRole').value,
+        password: document.getElementById('tuPass').value
+      }
+    });
+    showToast(res.message || 'User added to your company!');
+    document.getElementById('tuName').value = '';
+    document.getElementById('tuEmail').value = '';
+    document.getElementById('tuPass').value = '';
+    loadCompanyTeam();
+    loadCompanyProfile();
+  } catch (err) {
+    showToast(err.message, true);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '+ Add User';
+  }
+}
+
+async function resetTeamPwd(id, name) {
+  const pwd = prompt(`Enter new password (min 4 chars) for ${name}:`);
+  if (!pwd) return;
+  try {
+    const res = await api(`/api/auth/team/${id}/password`, { method: 'PUT', body: { new_password: pwd } });
+    showToast(res.message || 'Password updated!');
+  } catch (err) { showToast(err.message, true); }
+}
+
+async function removeTeamUser(id, name) {
+  if (!confirm(`Remove login access for "${name}" from your company?`)) return;
+  try {
+    const res = await api(`/api/auth/team/${id}`, { method: 'DELETE' });
+    showToast(res.message || 'Removed!');
+    loadCompanyTeam();
+    loadCompanyProfile();
+  } catch (err) { showToast(err.message, true); }
+}
 </script>
 <script src="/js/unified-sidebar.js"></script>
 <script src="/js/ai-widget.js"></script>

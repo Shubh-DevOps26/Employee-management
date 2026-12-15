@@ -201,6 +201,7 @@ async function initDatabase() {
       employee_id INT DEFAULT NULL,
       username VARCHAR(80) NOT NULL UNIQUE,
       email VARCHAR(150) NOT NULL UNIQUE,
+      full_name VARCHAR(120) DEFAULT NULL,
       password_hash VARCHAR(255) NOT NULL,
       salt VARCHAR(64) NOT NULL,
       role ENUM('admin', 'hr', 'employee') NOT NULL DEFAULT 'employee',
@@ -208,6 +209,7 @@ async function initDatabase() {
       FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE
     )
   `);
+  try { await pool.query('ALTER TABLE users ADD COLUMN full_name VARCHAR(120) DEFAULT NULL'); } catch (_) {}
 
   // Notifications Table for Employee Self-Service
   await pool.query(`

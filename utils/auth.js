@@ -113,10 +113,10 @@ async function authenticateUser(req, res, next) {
     const pool = getPool();
     const [rows] = await pool.query(
       `SELECT u.id, u.company_id, u.employee_id, u.username, u.email, u.role,
-              e.emp_code, e.full_name, e.department, e.designation, e.avatar, e.status,
+              e.emp_code, COALESCE(e.full_name, u.full_name) AS full_name, e.department, e.designation, e.avatar, e.status,
               c.name AS company_name, c.company_code, c.plan AS company_plan, c.status AS company_status, c.logo_url AS company_logo
        FROM users u
-       LEFT JOIN employees e ON u.employee_id = e.id
+       LEFT JOIN employees e ON u.employee_id = e.id AND e.company_id = u.company_id
        LEFT JOIN companies c ON u.company_id = c.id
        WHERE u.id = ?`,
       [decoded.userId]
