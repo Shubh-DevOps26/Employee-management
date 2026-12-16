@@ -192,4 +192,11 @@ employee-data-manager/
     ├── payroll.html       # Monthly payroll & salary disbursal
     ├── org-chart.html     # Visual Org Chart hierarchy
     └── report.html        # Employee report with Excel/PDF export
+
+
+# Employee Management System
+
+## DevOps Architecture
+
+![Employee Management Architecture](docs/architecture.png)
 ```
