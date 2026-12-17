@@ -255,7 +255,20 @@ pipeline {
                 }
             }
         }
+	  // 8. DEPLOY KUBERNETES INGRESS
+        stage('Deploy Kubernetes Ingress') {
+            steps {
+                sh '''
+                    echo "Applying Kubernetes Ingress"
 
+                    kubectl apply -f k8s/ingress.yml
+
+                    echo "Verifying Ingress resources"
+
+                    kubectl get ingress -A
+                '''
+            }
+        }
         // 8. FINAL VERIFICATION
         stage('Final Verification') {
             steps {
