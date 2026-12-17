@@ -12,14 +12,14 @@ def deployEnvironment(String namespace, String hostPort) {
 
             echo "Deploying application to $TARGET_NS"
 
-            # 1. Create application namespace
+            # 1. Create namespace
             kubectl create namespace "$TARGET_NS" \
               --dry-run=client -o yaml | kubectl apply -f -
 
             # 2. Database configuration
             if [ "$TARGET_NS" = "prod" ]; then
 
-                echo "Preparing separate PROD MySQL"
+                echo "Preparing PROD MySQL"
 
                 kubectl apply -f k8s/configmap-prod.yml
                 kubectl apply -f k8s/secret-prod.yml
@@ -29,12 +29,9 @@ def deployEnvironment(String namespace, String hostPort) {
 
                 kubectl apply -f k8s/mysql-prod.yml
 
-                kubectl rollout status deployment/mysql \
-                  -n prod --timeout=300s
-
             else
 
-                echo "Using shared MySQL for DEV and TEST"
+                echo "Preparing dedicated MySQL for $TARGET_NS"
 
                 for file in configmap.yml secret.yml pvc.yml
                 do
@@ -42,14 +39,18 @@ def deployEnvironment(String namespace, String hostPort) {
                       "k8s/$file" | kubectl apply -f -
                 done
 
-                kubectl rollout status deployment/mysql \
-                  -n employee-app --timeout=300s
-
-                kubectl get svc mysql-service -n employee-app
+                sed "s|__NAMESPACE__|$TARGET_NS|g" \
+                  k8s/mysql.yml | kubectl apply -f -
 
             fi
 
-            # 3. Create application Service if missing
+            # 3. Wait for MySQL
+            kubectl rollout status deployment/mysql \
+              -n "$TARGET_NS" --timeout=300s
+
+            kubectl get svc mysql-service -n "$TARGET_NS"
+
+            # 4. Create application Service if missing
             if ! kubectl get svc "$SERVICE_NAME" \
                 -n "$TARGET_NS" >/dev/null 2>&1
             then
@@ -57,7 +58,7 @@ def deployEnvironment(String namespace, String hostPort) {
                   k8s/service.yml | kubectl apply -f -
             fi
 
-            # 4. Detect active Blue-Green color
+            # 5. Detect active Blue-Green color
             ACTIVE_COLOR=$(kubectl get svc "$SERVICE_NAME" \
                 -n "$TARGET_NS" \
                 -o jsonpath='{.spec.selector.version}' 2>/dev/null || true)
@@ -71,18 +72,18 @@ def deployEnvironment(String namespace, String hostPort) {
             echo "Active color: ${ACTIVE_COLOR:-none}"
             echo "New color: $NEW_COLOR"
 
-            # 5. Deploy new application version
+            # 6. Deploy new application version
             sed -e "s|__NAMESPACE__|$TARGET_NS|g" \
                 -e "s|__COLOR__|$NEW_COLOR|g" \
                 -e "s|__IMAGE__|${DOCKER_IMAGE}:${IMAGE_TAG}|g" \
                 k8s/templates/deployment.tpl.yml | kubectl apply -f -
 
-            # 6. Wait for application rollout
+            # 7. Wait for application rollout
             kubectl rollout status \
                 deployment/employee-app-${NEW_COLOR} \
                 -n "$TARGET_NS" --timeout=300s
 
-            # 7. Get new Pod IP
+            # 8. Get new Pod IP
             POD_IP=$(kubectl get pods \
                 -n "$TARGET_NS" \
                 -l app=employee-app,version="$NEW_COLOR" \
@@ -93,7 +94,7 @@ def deployEnvironment(String namespace, String hostPort) {
                 exit 1
             fi
 
-            # 8. Smoke test before switching traffic
+            # 9. Smoke test before switching traffic
             kubectl run smoke-${TARGET_NS}-${BUILD_NUMBER} \
                 --rm -i --restart=Never \
                 --image=busybox:1.36 \
@@ -103,19 +104,19 @@ def deployEnvironment(String namespace, String hostPort) {
 
             echo "Smoke test successful"
 
-            # 9. Switch traffic to new color
+            # 10. Switch traffic to new color
             kubectl patch svc "$SERVICE_NAME" \
                 -n "$TARGET_NS" \
                 -p '{"spec":{"selector":{"app":"employee-app","version":"'"$NEW_COLOR"'"}}}'
 
             echo "Traffic switched to $NEW_COLOR"
 
-            # 10. Verify resources
+            # 11. Verify resources
             kubectl get endpoints "$SERVICE_NAME" -n "$TARGET_NS"
             kubectl get deployments -n "$TARGET_NS"
             kubectl get pods -n "$TARGET_NS"
 
-            # 11. Manage port-forward using PID file
+            # 12. Manage port-forward using PID file
             PID_FILE="/tmp/${TARGET_NS}-port-forward.pid"
 
             if [ -f "$PID_FILE" ]; then
@@ -137,7 +138,7 @@ def deployEnvironment(String namespace, String hostPort) {
 
             sleep 5
 
-            # 12. Check local access
+            # 13. Check local access
             curl -sS -o /dev/null \
                 -w "HTTP Status: %{http_code}\\n" \
                 "http://localhost:${HOST_PORT}/login"
@@ -170,40 +171,7 @@ pipeline {
             }
         }
 
-        // 2. SONARQUBE ANALYSIS
-        // stage('SonarQube Analysis') {
-        //     steps {
-        //         script {
-        //             def scannerHome = tool 'SonarScanner'
-
-        //             withSonarQubeEnv('SonarQube') {
-        //                 sh """
-        //                     ${scannerHome}/bin/sonar-scanner
-        //                 """
-        //             }
-        //         }
-        //     }
-        // }
-
-        // 3. SONARQUBE QUALITY GATE
-        // stage('SonarQube Quality Gate') {
-        //     steps {
-        //         timeout(time: 5, unit: 'MINUTES') {
-        //             script {
-        //                 def qg = waitForQualityGate()
-
-        //                 if (qg.status != 'OK') {
-        //                     echo "WARNING: SonarQube Quality Gate is ${qg.status}"
-        //                     echo "Continuing pipeline temporarily..."
-        //                 } else {
-        //                     echo "SonarQube Quality Gate PASSED"
-        //                 }
-        //             }
-        //         }
-        //     }
-        // }
-
-        // 4. BUILD DOCKER IMAGE
+        // 2. BUILD DOCKER IMAGE
         stage('Build Docker Image') {
             steps {
                 sh '''
@@ -215,26 +183,7 @@ pipeline {
             }
         }
 
-        // 5. TRIVY IMAGE SECURITY SCAN
-        // stage('Trivy Image Scan') {
-        //     steps {
-        //         sh '''
-        //             echo "Starting Trivy Image Security Scan"
-
-        //             trivy image \
-        //                 --exit-code 0 \
-        //                 --severity HIGH,CRITICAL \
-        //                 --ignore-unfixed \
-        //                 --timeout 10m \
-        //                 --format table \
-        //                 ${DOCKER_IMAGE}:${IMAGE_TAG}
-
-        //             echo "Trivy Image Scan Successful"
-        //         '''
-        //     }
-        // }
-
-        // 6. PUSH TO DOCKER HUB
+        // 3. PUSH TO DOCKER HUB
         stage('Push to Docker Hub') {
             steps {
                 withCredentials([
@@ -258,7 +207,7 @@ pipeline {
             }
         }
 
-        // 7. DEPLOY DEV
+        // 4. DEPLOY DEV
         stage('Deploy DEV - Blue Green') {
             steps {
                 script {
@@ -267,7 +216,7 @@ pipeline {
             }
         }
 
-        // 8. DEPLOY TEST
+        // 5. DEPLOY TEST
         stage('Deploy TEST - Blue Green') {
             steps {
                 script {
@@ -276,7 +225,7 @@ pipeline {
             }
         }
 
-        // 9. MANUAL APPROVAL
+        // 6. MANUAL APPROVAL
         stage('Manual Approval for PROD') {
             steps {
                 script {
@@ -298,7 +247,7 @@ pipeline {
             }
         }
 
-        // 10. DEPLOY PROD
+        // 7. DEPLOY PROD
         stage('Deploy PROD - Blue Green') {
             steps {
                 script {
@@ -307,13 +256,10 @@ pipeline {
             }
         }
 
-        // 11. FINAL VERIFICATION
+        // 8. FINAL VERIFICATION
         stage('Final Verification') {
             steps {
                 sh '''
-                    echo "===== SHARED MYSQL ====="
-                    kubectl get all -n employee-app
-
                     echo "===== DEV ====="
                     kubectl get all -n dev
 
@@ -325,6 +271,9 @@ pipeline {
 
                     echo "===== ALL SERVICES ====="
                     kubectl get svc -A
+
+                    echo "===== ALL NAMESPACES ====="
+                    kubectl get namespaces
                 '''
             }
         }

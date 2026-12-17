@@ -3,7 +3,7 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: mysql-pvc
-  namespace: employee-app
+  namespace: __NAMESPACE__
 spec:
   accessModes:
     - ReadWriteOnce
@@ -15,7 +15,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: mysql
-  namespace: employee-app
+  namespace: __NAMESPACE__
   labels:
     app: mysql
 spec:
@@ -74,7 +74,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: mysql-service
-  namespace: employee-app
+  namespace: __NAMESPACE__
 spec:
   type: ClusterIP
   selector:

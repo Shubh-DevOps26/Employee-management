@@ -39,7 +39,7 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: employee-secret
-                  key: MYSQL_ROOT_PASSWORD
+                  key: DB_PASSWORD
           volumeMounts:
             - name: mysql-storage
               mountPath: /var/lib/mysql

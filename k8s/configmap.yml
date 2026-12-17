@@ -5,7 +5,7 @@ metadata:
   namespace: __NAMESPACE__
 data:
   PORT: "3000"
-  DB_HOST: "mysql-service.employee-app.svc.cluster.local"
+  DB_HOST: "mysql-service"
   DB_PORT: "3306"
   DB_USER: "root"
   DB_NAME: "employee_manager"
