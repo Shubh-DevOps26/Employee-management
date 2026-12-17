@@ -1,3 +1,4 @@
 node_modules
 .env
 data/employees.txt
+kubectl
