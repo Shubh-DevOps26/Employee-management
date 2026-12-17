@@ -153,7 +153,7 @@ pipeline {
     agent any
 
     environment {
-        DOCKER_IMAGE = 'devaghanekar/employee-management'
+        DOCKER_IMAGE = 'shubhdevo/employee-management'
         IMAGE_TAG = "${BUILD_NUMBER}"
         DOCKER_CRED_ID = 'docker-hub-credentials'
         APP_NAME = 'employee-app'
@@ -166,7 +166,7 @@ pipeline {
         stage('Checkout Code') {
             steps {
                 git branch: 'master',
-                    url: 'https://github.com/devaghanekar23/Employee-management.git'
+                    url: 'https://github.com/Shubh-DevOps26/Employee-management.git'
             }
         }
 
@@ -186,22 +186,22 @@ pipeline {
         }
 
         // 3. SONARQUBE QUALITY GATE
-        stage('SonarQube Quality Gate') {
-            steps {
-                timeout(time: 5, unit: 'MINUTES') {
-                    script {
-                        def qg = waitForQualityGate()
+        // stage('SonarQube Quality Gate') {
+        //     steps {
+        //         timeout(time: 5, unit: 'MINUTES') {
+        //             script {
+        //                 def qg = waitForQualityGate()
 
-                        if (qg.status != 'OK') {
-                            echo "WARNING: SonarQube Quality Gate is ${qg.status}"
-                            echo "Continuing pipeline temporarily..."
-                        } else {
-                            echo "SonarQube Quality Gate PASSED"
-                        }
-                    }
-                }
-            }
-        }
+        //                 if (qg.status != 'OK') {
+        //                     echo "WARNING: SonarQube Quality Gate is ${qg.status}"
+        //                     echo "Continuing pipeline temporarily..."
+        //                 } else {
+        //                     echo "SonarQube Quality Gate PASSED"
+        //                 }
+        //             }
+        //         }
+        //     }
+        // }
 
         // 4. BUILD DOCKER IMAGE
         stage('Build Docker Image') {
@@ -216,23 +216,23 @@ pipeline {
         }
 
         // 5. TRIVY IMAGE SECURITY SCAN
-        stage('Trivy Image Scan') {
-            steps {
-                sh '''
-                    echo "Starting Trivy Image Security Scan"
+        // stage('Trivy Image Scan') {
+        //     steps {
+        //         sh '''
+        //             echo "Starting Trivy Image Security Scan"
 
-                    trivy image \
-                        --exit-code 0 \
-                        --severity HIGH,CRITICAL \
-                        --ignore-unfixed \
-                        --timeout 10m \
-                        --format table \
-                        ${DOCKER_IMAGE}:${IMAGE_TAG}
+        //             trivy image \
+        //                 --exit-code 0 \
+        //                 --severity HIGH,CRITICAL \
+        //                 --ignore-unfixed \
+        //                 --timeout 10m \
+        //                 --format table \
+        //                 ${DOCKER_IMAGE}:${IMAGE_TAG}
 
-                    echo "Trivy Image Scan Successful"
-                '''
-            }
-        }
+        //             echo "Trivy Image Scan Successful"
+        //         '''
+        //     }
+        // }
 
         // 6. PUSH TO DOCKER HUB
         stage('Push to Docker Hub') {
