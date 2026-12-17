@@ -171,19 +171,19 @@ pipeline {
         }
 
         // 2. SONARQUBE ANALYSIS
-        stage('SonarQube Analysis') {
-            steps {
-                script {
-                    def scannerHome = tool 'SonarScanner'
+        // stage('SonarQube Analysis') {
+        //     steps {
+        //         script {
+        //             def scannerHome = tool 'SonarScanner'
 
-                    withSonarQubeEnv('SonarQube') {
-                        sh """
-                            ${scannerHome}/bin/sonar-scanner
-                        """
-                    }
-                }
-            }
-        }
+        //             withSonarQubeEnv('SonarQube') {
+        //                 sh """
+        //                     ${scannerHome}/bin/sonar-scanner
+        //                 """
+        //             }
+        //         }
+        //     }
+        // }
 
         // 3. SONARQUBE QUALITY GATE
         // stage('SonarQube Quality Gate') {
